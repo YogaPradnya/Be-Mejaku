@@ -14,7 +14,10 @@ use App\Http\Controllers\Admin\AdminOrderController;
 use App\Http\Controllers\Admin\AdminPaymentController;
 use App\Http\Controllers\Admin\AdminPromoController;
 use App\Http\Controllers\Admin\AdminTableController;
+use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\PromoController;
 use App\Http\Controllers\ChatbotController;
 
@@ -87,7 +90,7 @@ Route::post('/promo/validate', [PromoController::class, 'validate']);
 Route::post('/admin/auth/login', [AdminAuthController::class, 'login']);
 
 // =============================================
-// Admin Dashboard (auth:api/JWT)
+// Dashboard (auth:api/JWT) — admin & karyawan
 // =============================================
 Route::prefix('admin')->middleware('auth:api')->group(function () {
     Route::post('/auth/logout', [AdminAuthController::class, 'logout']);
@@ -107,30 +110,53 @@ Route::prefix('admin')->middleware('auth:api')->group(function () {
     Route::patch('/tables/{id}/toggle', [AdminTableController::class, 'toggle']);
     Route::delete('/tables/{id}', [AdminTableController::class, 'destroy']);
 
-    Route::get('/promos', [AdminPromoController::class, 'index']);
-    Route::post('/promos', [AdminPromoController::class, 'store']);
-    Route::get('/promos/{id}', [AdminPromoController::class, 'show']);
-    Route::put('/promos/{id}', [AdminPromoController::class, 'update']);
-    Route::delete('/promos/{id}', [AdminPromoController::class, 'destroy']);
-
+    // Baca menu tetap untuk semua (halaman Stok & tambah pesanan kasir).
     Route::get('/menu', [AdminMenuController::class, 'index']);
-    Route::post('/menu', [AdminMenuController::class, 'store']);
-    Route::post('/menu/upload-image', [AdminMenuController::class, 'uploadImage']);
     Route::get('/menu/{id}', [AdminMenuController::class, 'show']);
-    Route::put('/menu/{id}', [AdminMenuController::class, 'update']);
-    Route::patch('/menu/{id}/toggle', [AdminMenuController::class, 'toggle']);
-    Route::delete('/menu/{id}', [AdminMenuController::class, 'destroy']);
+    Route::get('/merchants', [AdminMerchantController::class, 'index']);
+    Route::get('/merchants/{id}', [AdminMerchantController::class, 'show']);
 
     Route::get('/payments', [AdminPaymentController::class, 'index']);
 
     Route::get('/store/status', [StoreController::class, 'show']);
     Route::put('/store/status', [StoreController::class, 'update']);
 
-    Route::get('/merchants', [AdminMerchantController::class, 'index']);
-    Route::post('/merchants', [AdminMerchantController::class, 'store']);
-    Route::get('/merchants/{id}', [AdminMerchantController::class, 'show']);
-    Route::put('/merchants/{id}', [AdminMerchantController::class, 'update']);
-    Route::delete('/merchants/{id}', [AdminMerchantController::class, 'destroy']);
+    Route::get('/shifts/current', [ShiftController::class, 'current']);
+    Route::post('/shifts/open', [ShiftController::class, 'open']);
+    Route::post('/shifts/close', [ShiftController::class, 'close']);
+    Route::get('/shifts', [ShiftController::class, 'index']);
+    Route::get('/shifts/{id}', [ShiftController::class, 'show']);
+
+    Route::get('/reports/daily', [ReportController::class, 'daily']);
+    Route::get('/reports/daily/export', [ReportController::class, 'exportDaily']);
+    Route::get('/reports/monthly', [ReportController::class, 'monthly']);
+    Route::get('/reports/monthly/export', [ReportController::class, 'exportMonthly']);
+
+    // =============================================
+    // Khusus admin: kelola menu, promo, merchant, akun karyawan
+    // =============================================
+    Route::middleware('role:admin')->group(function () {
+        Route::post('/menu', [AdminMenuController::class, 'store']);
+        Route::post('/menu/upload-image', [AdminMenuController::class, 'uploadImage']);
+        Route::put('/menu/{id}', [AdminMenuController::class, 'update']);
+        Route::patch('/menu/{id}/toggle', [AdminMenuController::class, 'toggle']);
+        Route::delete('/menu/{id}', [AdminMenuController::class, 'destroy']);
+
+        Route::get('/promos', [AdminPromoController::class, 'index']);
+        Route::post('/promos', [AdminPromoController::class, 'store']);
+        Route::get('/promos/{id}', [AdminPromoController::class, 'show']);
+        Route::put('/promos/{id}', [AdminPromoController::class, 'update']);
+        Route::delete('/promos/{id}', [AdminPromoController::class, 'destroy']);
+
+        Route::post('/merchants', [AdminMerchantController::class, 'store']);
+        Route::put('/merchants/{id}', [AdminMerchantController::class, 'update']);
+        Route::delete('/merchants/{id}', [AdminMerchantController::class, 'destroy']);
+
+        Route::get('/users', [AdminUserController::class, 'index']);
+        Route::post('/users', [AdminUserController::class, 'store']);
+        Route::put('/users/{id}', [AdminUserController::class, 'update']);
+        Route::delete('/users/{id}', [AdminUserController::class, 'destroy']);
+    });
 });
 
 // =============================================

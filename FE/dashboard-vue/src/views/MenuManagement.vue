@@ -11,9 +11,15 @@
           {{ merchants.length ? `Menu milik ${merchants[0].name}.` : 'Daftar menu merchant.' }}
         </div>
 
-        <div class="topbar-search table-search-input">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
-          <input v-model="search" type="text" placeholder="Cari nama menu...">
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <select v-model="category" class="form-select" style="width: auto; height: 36px; padding-top: 4px; padding-bottom: 4px;">
+            <option value="">Semua kategori ({{ menus.length }})</option>
+            <option v-for="c in MENU_CATEGORIES" :key="c.id" :value="c.id">{{ c.name }}</option>
+          </select>
+          <div class="topbar-search table-search-input">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+            <input v-model="search" type="text" placeholder="Cari nama menu...">
+          </div>
         </div>
       </div>
 
@@ -45,6 +51,7 @@
               </td>
               <td style="max-width: 150px;" :title="prod.name">
                 <span class="text-truncate"><strong>{{ prod.name }}</strong></span>
+                <div class="font-caption" style="color: #71717a;">{{ categoryName(prod.category) }}</div>
                 <div v-if="!prod.is_available" class="font-caption" style="color: var(--color-semantic-danger);">Nonaktif</div>
               </td>
               <td style="width: 120px;"><strong>{{ rupiah(prod.base_price) }}</strong></td>
@@ -106,6 +113,7 @@ import { session } from '../store/session.js';
 import { api } from '../api/client.js';
 import { notify, notifySuccess } from '../store/alert.js';
 import MenuModal from '../components/MenuModal.vue';
+import { MENU_CATEGORIES, categoryName } from '../utils/categories.js';
 import ReviewModal from '../components/ReviewModal.vue';
 
 const search = ref('');
@@ -149,9 +157,12 @@ async function fetchAll() {
 
 watch(() => session.apiOnline, fetchAll, { immediate: true });
 
+const category = ref('');
+
 const rows = computed(() => {
   const q = (search.value || session.globalSearch).trim().toLowerCase();
   return menus.value.filter((p) => {
+    if (category.value && (p.category || 'makanan-utama') !== category.value) return false;
     if (q && !p.name.toLowerCase().includes(q)) return false;
     return true;
   });

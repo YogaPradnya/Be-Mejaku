@@ -16,7 +16,7 @@
         >
           Riwayat ({{ historyOrders.length }})
         </button>
-        <span v-if="table" class="badge badge-neutral cust-table">Meja {{ table.code }}</span>
+        <span v-if="table" class="badge badge-neutral cust-table">{{ placeText }}</span>
       </div>
     </header>
 
@@ -31,7 +31,7 @@
       <section v-if="step === 'menu'" class="card cust-card">
         <h1 class="section-title">Menu</h1>
         <p class="section-subtitle" style="margin-bottom: var(--spacing-md);">
-          {{ table ? (table.floor ? `Meja ${table.code} • ${table.floor}` : `Meja ${table.code}`) : 'Memuat meja…' }}
+          {{ table ? (table.is_take_away ? 'Take Away — pesanan dibungkus' : (table.floor ? `Meja ${table.code} • ${table.floor}` : `Meja ${table.code}`)) : 'Memuat meja…' }}
         </p>
 
         <div v-if="loadingMenu" class="font-body-sm" style="color:#71717a;">Memuat menu…</div>
@@ -119,15 +119,15 @@
         </div>
 
         <div class="form-group" style="margin-top: var(--spacing-md);">
-          <label class="form-label" for="cust-name">Nama / catatan (opsional)</label>
-          <input id="cust-name" v-model="customerName" type="text" class="form-input" maxlength="150" placeholder="cth: Budi — tidak pedas">
+          <label class="form-label" for="cust-name">{{ isTakeAway ? 'Nama pemesan (wajib, untuk dipanggil)' : 'Nama (opsional)' }}</label>
+          <input id="cust-name" v-model="customerName" type="text" class="form-input" maxlength="60" :required="isTakeAway" placeholder="cth: Budi">
         </div>
 
         <div class="cust-total-row">
           <span>Total ({{ cartCount }} item)</span>
           <strong>{{ rupiah(cartTotal) }}</strong>
         </div>
-        <button type="button" class="btn btn-primary cust-cta" :disabled="cartCount === 0 || placing" @click="placeOrder">
+        <button type="button" class="btn btn-primary cust-cta" :disabled="cartCount === 0 || placing || (isTakeAway && !customerName.trim())" @click="placeOrder">
           {{ placing ? 'Membuat pesanan…' : 'Buat Pesanan' }}
         </button>
         <p v-if="orderError" class="font-caption" style="color: var(--color-semantic-danger, #dc2626); margin-top: 8px;">{{ orderError }}</p>
@@ -161,7 +161,7 @@
       <section v-if="step === 'track'" class="card cust-card">
         <h1 class="section-title">Status Pesanan</h1>
         <p class="section-subtitle" style="margin-bottom: var(--spacing-md);">
-          <strong class="font-mono">{{ order.order_number }}</strong> • Meja {{ tableCode }}
+          <strong class="font-mono">{{ order.order_number }}</strong> • {{ placeText }}
         </p>
 
         <div class="cust-timeline">
@@ -246,6 +246,8 @@ import { getCustomerOrders, saveCustomerOrder, updateCustomerOrderStatus } from 
 
 const route = useRoute();
 const tableCode = computed(() => String(route.params.code || '').toUpperCase());
+const isTakeAway = computed(() => tableCode.value === 'TAKEAWAY');
+const placeText = computed(() => (isTakeAway.value ? 'Take Away' : `Meja ${tableCode.value}`));
 
 const table = ref(null);
 const fatal = ref('');
@@ -438,7 +440,7 @@ async function placeOrder() {
   try {
     const res = await api.createPublicOrder({
       table_code: tableCode.value,
-      notes: customerName.value.trim() || undefined,
+      customer_name: customerName.value.trim() || undefined,
       idempotency_key: `cust-${tableCode.value}-${Date.now()}`,
       items: cartLines.value.map((l) => ({
         menu_item_id: l.menu_item_id,

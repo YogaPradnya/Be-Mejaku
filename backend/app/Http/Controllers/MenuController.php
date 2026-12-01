@@ -28,10 +28,13 @@ class MenuController extends Controller
                         'id' => $item->merchant->id,
                         'name' => $item->merchant->name,
                     ],
+                    'category' => $item->category,
                     'name' => $item->name,
                     'slug' => $item->slug,
                     'description' => $item->description,
                     'base_price' => $item->base_price,
+                    'stock' => $item->stock,
+                    'has_spice_option' => (bool) $item->has_spice_option,
                     'rating' => (float) $item->rating,
                     'rating_count' => $item->rating_count,
                     'image' => $item->image,
@@ -75,10 +78,12 @@ class MenuController extends Controller
                     'address' => $item->merchant->address,
                     'image' => $item->merchant->image,
                 ],
+                'category' => $item->category,
                 'name' => $item->name,
                 'slug' => $item->slug,
                 'description' => $item->description,
                 'base_price' => $item->base_price,
+                'stock' => $item->stock,
                 'has_spice_option' => (bool) $item->has_spice_option,
                 'rating' => (float) $item->rating,
                 'rating_count' => $item->rating_count,
@@ -117,7 +122,7 @@ class MenuController extends Controller
     public function rate(Request $request, string|int $id): JsonResponse
     {
         $item = is_numeric($id)
-            ? MenuItem::find($id)
+            ? MenuItem::find((int) $id)
             : MenuItem::where('slug', $id)->first();
 
         if (!$item) {
@@ -143,7 +148,7 @@ class MenuController extends Controller
             ], 422);
         }
 
-        $orderId = $request->input('order_id');
+        $orderId = $request->filled('order_id') ? (int) $request->input('order_id') : null;
         if (!$orderId && $request->filled('order_number')) {
             $orderId = Order::where('order_number', $request->input('order_number'))->value('id');
         }
@@ -200,7 +205,7 @@ class MenuController extends Controller
     public function reviews(Request $request, string|int $id): JsonResponse
     {
         $item = is_numeric($id)
-            ? MenuItem::find($id)
+            ? MenuItem::find((int) $id)
             : MenuItem::where('slug', $id)->first();
 
         if (!$item) {

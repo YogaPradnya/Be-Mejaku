@@ -43,9 +43,10 @@
             </tr>
             <tr v-for="ord in pending" :key="ord.id">
               <td><strong>{{ ord.id }}</strong></td>
-              <td :title="`Meja ${ord.tableCode}`">
-                {{ ord.customer !== '-' ? ord.customer : `Meja ${ord.tableCode}` }}
-                <div v-if="ord.customer !== '-'" class="font-caption" style="color: #71717a;">Meja {{ ord.tableCode }}</div>
+              <td :title="ord.place">
+                <span v-if="ord.isTakeAway" class="badge badge-warning">Take Away</span>
+                {{ ord.customer !== '-' ? ord.customer : ord.place }}
+                <div v-if="ord.customer !== '-' && !ord.isTakeAway" class="font-caption" style="color: #71717a;">{{ ord.place }}</div>
               </td>
               <td><strong>{{ rupiah(ord.total) }}</strong></td>
               <td>
@@ -93,9 +94,10 @@
             <tr v-for="ord in paid" :key="ord.id">
               <td><strong>{{ ord.id }}</strong></td>
               <td class="font-mono" style="font-size: 12px; color: #555;">{{ ord.date }}</td>
-              <td :title="`Meja ${ord.tableCode}`">
-                {{ ord.customer !== '-' ? ord.customer : `Meja ${ord.tableCode}` }}
-                <div v-if="ord.customer !== '-'" class="font-caption" style="color: #71717a;">Meja {{ ord.tableCode }}</div>
+              <td :title="ord.place">
+                <span v-if="ord.isTakeAway" class="badge badge-warning">Take Away</span>
+                {{ ord.customer !== '-' ? ord.customer : ord.place }}
+                <div v-if="ord.customer !== '-' && !ord.isTakeAway" class="font-caption" style="color: #71717a;">{{ ord.place }}</div>
               </td>
               <td class="font-mono" style="font-size: 12px;">{{ ord.method || 'Kasir' }}</td>
               <td><strong>{{ rupiah(ord.total) }}</strong></td>

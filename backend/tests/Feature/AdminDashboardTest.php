@@ -3,12 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\MenuItem;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Tests\TestCase;
 
 class AdminDashboardTest extends TestCase
 {
-    use RefreshDatabase;
+    use DatabaseMigrations;
 
     protected function setUp(): void
     {
@@ -82,6 +82,12 @@ class AdminDashboardTest extends TestCase
             'success' => true,
             'data' => ['preparation_status' => 'preparing'],
         ]);
+
+        $this->patchJson("/api/admin/orders/{$orderNumber}/payment", [
+            'payment_status' => 'paid',
+        ])->assertStatus(422)->assertJson(['code' => 'NO_ACTIVE_SHIFT']);
+
+        $this->postJson('/api/admin/shifts/open', ['opening_cash' => 0])->assertStatus(201);
 
         $pay = $this->patchJson("/api/admin/orders/{$orderNumber}/payment", [
             'payment_status' => 'paid',

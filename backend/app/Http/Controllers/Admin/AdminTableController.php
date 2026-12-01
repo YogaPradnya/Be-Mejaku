@@ -163,6 +163,13 @@ class AdminTableController extends Controller
             ], 409);
         }
 
+        if ($table->orders()->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Meja tidak dapat dihapus karena memiliki riwayat pesanan. Nonaktifkan saja.',
+            ], 409);
+        }
+
         $table->delete();
 
         return response()->json(['success' => true, 'message' => 'Meja berhasil dihapus.']);

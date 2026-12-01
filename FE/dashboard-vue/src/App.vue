@@ -17,24 +17,42 @@
     </div>
 
     <ReceiptModal :order="receiptOrder" @close="receiptOrder = null" />
+    <ShiftModal />
     <AlertPopup />
   </div>
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import Sidebar from './components/Sidebar.vue';
 import Topbar from './components/Topbar.vue';
 import ReceiptModal from './components/ReceiptModal.vue';
+import ShiftModal from './components/ShiftModal.vue';
 import AlertPopup from './components/AlertPopup.vue';
-import { session, checkSession } from './store/session.js';
+import { session, checkSession, fetchShift } from './store/session.js';
 
 const route = useRoute();
 const receiptOrder = ref(null);
 
+const askOpenShift = () => {
+  session.shiftModal = 'open';
+};
+
+let shiftTimer = null;
+
 onMounted(() => {
   checkSession();
+  window.addEventListener('mejaku:need-shift', askOpenShift);
+  // Penjualan shift ikut bertambah dari pembayaran online pelanggan.
+  shiftTimer = setInterval(() => {
+    if (session.loggedIn) fetchShift();
+  }, 30000);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('mejaku:need-shift', askOpenShift);
+  clearInterval(shiftTimer);
 });
 </script>
 

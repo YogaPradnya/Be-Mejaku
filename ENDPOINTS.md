@@ -1,7 +1,9 @@
 # Daftar Endpoint MejaKu (Laravel) + Alur
 
-Sumber: `backend/swagger.yaml` (OpenAPI 3.0) — 43 path, 56 operasi. Base URL `http://localhost:8000`.
-Auth admin: JWT Bearer (`POST /api/admin/auth/login` → pakai token di header `Authorization`).
+Sumber: `backend/routes/api.php`. Base URL `http://localhost:8001` (`php artisan serve --port=8001`).
+Database: MongoDB (`mejaku_db`), ID dokumen tetap integer auto-increment (collection `counters`).
+Auth dashboard: JWT Bearer (`POST /api/admin/auth/login` → pakai token di header `Authorization`).
+Role: `admin` (semua fitur) dan `karyawan` (tanpa kelola menu/promo/merchant/akun) — lihat bagian 9.
 - Docs interaktif: `GET /api/docs` (Swagger UI), `GET /api/docs.yaml`, `GET /api/docs.json`.
 
 ## 0. Alur Sistem
@@ -12,7 +14,7 @@ Auth admin: JWT Bearer (`POST /api/admin/auth/login` → pakai token di header `
 flowchart LR
   C[Customer<br/>FE Vue #/pesan/:kodeMeja] -->|REST JSON| API[Laravel API<br/>routes/api.php]
   K[Kasir/Admin<br/>FE Vue #/orders #/payments] -->|JWT Bearer| API
-  API -->|lockForUpdate<br/>hitung server-side| DB[(MySQL<br/>orders, payments,<br/>menu_items, tables)]
+  API -->|update stok atomik<br/>hitung server-side| DB[(MongoDB<br/>orders, payments, shifts,<br/>menu_items, tables)]
   API -->|charge / snap / sync| MT[Midtrans<br/>Core API + Snap]
   MT -.->|webhook SHA512| API
   API -->|promo validate| PR[PromoService]
@@ -29,19 +31,21 @@ Lokasi kode: `backend/routes/api.php`, `backend/app/Services/OrderService.php`,
 sequenceDiagram
   participant FE as Customer FE
   participant API as OrderController + OrderService
-  participant DB as MySQL
-  FE->>API: POST /api/orders {table_code, items[], promo_code}<br/>+ header X-Idempotency-Key
+  participant DB as MongoDB
+  FE->>API: POST /api/orders {table_code | "TAKEAWAY", customer_name, items[], promo_code}<br/>+ header X-Idempotency-Key
   API->>API: throttle:create-order + IdempotencyMiddleware
-  API->>DB: SELECT menu_item ... lockForUpdate
+  API->>DB: find menu_items
   API->>API: PricingService.hitung porsi/addon → subtotal
   API->>API: PromoService.validateAndCalculate → discount
-  API->>DB: INSERT orders (pending/received) + order_items<br/>+ decrement stock (1 transaksi)
+  API->>DB: decrement stock WHERE stock >= qty (atomik per menu)
+  API->>DB: INSERT orders (pending/received) + order_items<br/>(gagal → stok dikembalikan)
   API-->>FE: 201 {order_number} / 200 bila key sudah dipakai / 422 stok kurang
 ```
 
-Aturan: harga selalu dihitung ulang server-side, stok dicek + dipotong dalam
-transaksi yang sama (`lockForUpdate`) agar anti-oversell. `order_number` format
-`MJK-{total}-{2 huruf acak}`.
+Aturan: harga selalu dihitung ulang server-side. MongoDB lokal (standalone) tidak
+mendukung transaksi, jadi stok dipotong dengan update bersyarat `stock >= qty`
+(anti-oversell) dan dikembalikan bila langkah berikutnya gagal. `order_number`
+format `MJK-{total}-{2 huruf acak}`.
 
 ### 0.3 Pembayaran — tiga cabang (`POST /api/payments/{orderNumber}`)
 
@@ -128,13 +132,13 @@ preparation_status: received → preparing → ready → completed
 | Method & Path | Alur / Keterangan |
 |---|---|
 | `GET /api/tables` | Meja aktif (untuk dropdown kasir) |
-| `GET /api/tables/{code}` | Validasi QR → 200 valid / 404 kode salah atau nonaktif |
+| `GET /api/tables/{code}` | Validasi QR → 200 valid / 404 kode salah atau nonaktif. Kode khusus `TAKEAWAY` → `{code: "TAKEAWAY", is_take_away: true}` |
 
 ## 3. Order / Pesanan (3)
 
 | Method & Path | Alur / Keterangan |
 |---|---|
-| `POST /api/orders` | Header opsional `X-Idempotency-Key`. Hitung harga server-side, tolak bila stok kurang/menu nonaktif, potong stok anti-oversell (`lockForUpdate`). 200 bila idempotency key sudah pernah dipakai |
+| `POST /api/orders` | Header opsional `X-Idempotency-Key`. Hitung harga server-side, tolak bila stok kurang/menu nonaktif, potong stok atomik anti-oversell. 200 bila idempotency key sudah pernah dipakai. **Take Away:** `table_code: "TAKEAWAY"` (atau `delivery_type: take_away`) tanpa meja, `customer_name` wajib (422 bila kosong) |
 | `GET /api/orders/{orderNumber}` | Detail + item + payment. Auto-sinkron Midtrans bila ada `midtrans_order_id`; `?fresh=1` memaksa sinkron (lewati throttle 30 dtk) |
 | `PATCH /api/orders/{orderNumber}/status` 🔒 | Update status dapur (admin). `received→preparing→ready→completed` |
 
@@ -169,10 +173,10 @@ preparation_status: received → preparing → ready → completed
 
 | Method & Path | Alur / Keterangan |
 |---|---|
-| `GET /api/admin/orders` | Filter `payment_status/preparation_status/search/table_code/sort`. Sinkronkan pending basi (>60 dtk) dulu |
+| `GET /api/admin/orders` | Filter `payment_status/preparation_status/delivery_type/search/table_code/sort` (`table_code=TAKEAWAY` = semua Take Away; `search` juga mencari nama pelanggan). Sinkronkan pending basi (>60 dtk) dulu |
 | `GET /api/admin/orders/{orderNumber}` | Detail + `?fresh=1` paksa sinkron |
 | `PATCH .../preparation` | Status dapur |
-| `PATCH .../payment` | Tandai lunas manual (buat record kasir bila belum ada; `received`→`preparing` otomatis) |
+| `PATCH .../payment` | Tandai lunas manual = uang tunai di laci (metode jadi `cashier` walau pelanggan sempat memilih QRIS). **Wajib ada shift aktif** → 422 `code: NO_ACTIVE_SHIFT`. `received`→`preparing` otomatis |
 | `POST .../cancel` | Batal + kembalikan stok. 422 bila sudah lunas |
 
 ## 8. Admin Katalog (25) 🔒
@@ -187,8 +191,50 @@ preparation_status: received → preparing → ready → completed
 
 **Lainnya (4):** `GET /admin/stats` (`?date=` untuk grafik), `GET+PUT /admin/store/status` (buka/tutup toko), `GET /api/admin/payments` (rekap + ringkasan lunas).
 
+Menu punya field `category`: `makanan-utama`, `sate-bakaran`, `hidangan-berkuah`,
+`kudapan-snack`, `minuman-dessert` (sama dengan tab kategori FE pelanggan).
+
+## 9. Role, Akun Karyawan, Shift & Laporan 🔒
+
+**Hak akses.** Semua `/api/admin/*` butuh JWT. Khusus `role:admin` (karyawan → 403):
+`POST/PUT/PATCH/DELETE /admin/menu*` (baca menu tetap boleh untuk halaman Stok),
+semua `/admin/promos*`, `POST/PUT/DELETE /admin/merchants*`, semua `/admin/users*`.
+Akun nonaktif tidak bisa login dan tokennya langsung tidak berlaku.
+
+| Method & Path | Alur / Keterangan |
+|---|---|
+| `GET /api/admin/users` | (admin) Daftar akun, filter `?role=` |
+| `POST /api/admin/users` | (admin) `{name, email, password, role?}` — default `karyawan` |
+| `PUT /api/admin/users/{id}` | (admin) Ubah nama/email/role/`is_active`, password opsional. Tidak bisa menurunkan role / menonaktifkan diri sendiri (422) |
+| `DELETE /api/admin/users/{id}` | (admin) 409 bila akun punya riwayat shift — nonaktifkan saja |
+| `GET /api/admin/shifts/current` | Shift aktif + penjualan live (`null` bila tidak ada) |
+| `POST /api/admin/shifts/open` | `{opening_cash, note?}` — 422 bila masih ada shift lain terbuka (hanya 1 shift aktif) |
+| `POST /api/admin/shifts/close` | `{closing_cash, note?}` — pemilik shift atau admin (tutup paksa). Simpan snapshot penjualan; `cash_difference = closing_cash − (opening_cash + penjualan tunai)` |
+| `GET /api/admin/shifts` | Riwayat shift, filter `?date=&user_id=` |
+| `GET /api/admin/shifts/{id}` | Detail shift + daftar transaksinya |
+| `GET /api/admin/reports/daily?date=Y-m-d` | Gabungan semua shift + "Di luar shift": ringkasan, per shift (selisih kas), per metode, Dine In vs Take Away, menu terlaris |
+| `GET /api/admin/reports/monthly?month=Y-m` | Rangkuman semua hari dalam bulan: total, rekap per tanggal, per metode, per jenis, menu terlaris |
+| `GET /api/admin/reports/{daily\|monthly}/export` | CSV untuk Excel (UTF-8 BOM, pemisah `;`) |
+
+```mermaid
+flowchart LR
+  O[Karyawan 1<br/>Buka Shift + modal awal] --> S1[Shift 1 aktif<br/>penjualan mulai Rp 0]
+  S1 -->|Payment jadi paid<br/>kasir / QRIS / Midtrans| S1
+  S1 --> C[Tutup Shift<br/>uang fisik → selisih kas<br/>snapshot disimpan]
+  C --> O2[Karyawan 2<br/>Buka Shift] --> S2[Shift 2 mulai Rp 0]
+  S1 & S2 --> D[Laporan harian<br/>= semua shift + di luar shift]
+  D --> M[Laporan bulanan<br/>= rangkuman harian]
+```
+
+Pencatatan ke shift terjadi di satu titik: saat `Payment.status` berubah menjadi
+`paid` (model event), payment dicap `shift_id` shift aktif + `processed_by` kasir
+(null bila dibayar online). Tanpa shift aktif → "Di luar shift". Laporan dihitung
+live dari payment lunas berdasarkan `paid_at` (zona waktu `Asia/Jakarta`).
+
 ## Alur ujung-ke-ujung (customer)
 1. Scan QR → `GET /api/tables/{code}` → 2. `GET /api/menu` → pilih porsi/addon → 3. `POST /api/orders` (201 + `order_number`) → 4. `POST /api/payments/{nomor}` (`channel: qris/va` atau Snap) → 5. Bayar → 6. `GET /api/payments/{nomor}/status` sampai `paid` → 7. Dapur: `PATCH .../preparation` → `ready` → `completed`. Nilai: `POST /api/menu/{id}/rate` (+ `order_number` lunas).
 
-## Alur kasir (admin)
-Login → `GET /admin/orders` (tab Menunggu) → Bayar (QRIS/VA/Snap) atau Tandai Lunas → Mulai Siapkan → Siap → Selesai. Batal via `POST .../cancel` (stok kembali).
+Take Away: scan QR `/pesan/TAKEAWAY` → sama seperti di atas, tapi isi nama pemesan di checkout (dipanggil di kasir saat siap).
+
+## Alur kasir (karyawan/admin)
+Login → Buka Shift (modal awal) → `GET /admin/orders` (tab Menunggu) → Bayar (QRIS/VA/Snap) atau Tandai Lunas → Mulai Siapkan → Siap → Selesai. Batal via `POST .../cancel` (stok kembali). Akhir shift → Tutup Shift (hitung uang fisik) → karyawan berikutnya Buka Shift.

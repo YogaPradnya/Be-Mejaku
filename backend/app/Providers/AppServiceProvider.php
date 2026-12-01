@@ -2,8 +2,11 @@
 
 namespace App\Providers;
 
+use App\Auth\MongoUserProvider;
+use App\Validation\MongoPresenceVerifier;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -14,7 +17,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // extend(), bukan singleton(): ValidationServiceProvider bersifat deferred dan
+        // mendaftarkan verifier bawaannya setelah provider ini.
+        $this->app->extend('validation.presence', fn ($verifier, $app) => new MongoPresenceVerifier($app['db']));
     }
 
     /**
@@ -22,6 +27,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Auth::provider('mongodb', fn ($app, array $config) => new MongoUserProvider($app['hash'], $config['model']));
+
         $this->configureRateLimiting();
     }
 

@@ -2,11 +2,19 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use App\Models\Concerns\HasIncrementingId;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use MongoDB\Laravel\Eloquent\Model;
 
 class Payment extends Model
 {
+    use HasIncrementingId;
+
+    protected $attributes = [
+        'method' => 'qris',
+        'status' => 'pending',
+    ];
+
     protected $fillable = [
         'order_id',
         'method',
@@ -25,9 +33,14 @@ class Payment extends Model
         'midtrans_response',
         'va_number',
         'va_bank',
+        'shift_id',
+        'processed_by',
     ];
 
     protected $casts = [
+        'order_id' => 'integer',
+        'shift_id' => 'integer',
+        'processed_by' => 'integer',
         'amount' => 'integer',
         'expires_at' => 'datetime',
         'paid_at' => 'datetime',
@@ -47,9 +60,45 @@ class Payment extends Model
     /**
      * Pesanan yang terkait dengan pembayaran ini.
      */
+    protected static function booted(): void
+    {
+        // Satu titik untuk semua jalur pelunasan (kasir, simulasi, webhook &
+        // sinkronisasi Midtrans): penjualan dicatat ke shift yang sedang aktif.
+        // Tanpa shift aktif, shift_id tetap null = "Di luar shift".
+        static::saving(function (Payment $payment) {
+            if (!$payment->isDirty('status')) {
+                return;
+            }
+
+            if ($payment->status === 'paid') {
+                if (!$payment->isDirty('paid_at') || !$payment->paid_at) {
+                    $payment->paid_at = now();
+                }
+                $payment->shift_id = Shift::current()?->id;
+                $payment->processed_by = auth('api')->id();
+            } elseif ($payment->getOriginal('status') === 'paid') {
+                // Koreksi lunas -> batal/gagal: lepas dari shift agar bila dilunasi
+                // lagi, tercatat ke shift saat itu. Snapshot shift yang sudah
+                // ditutup tidak berubah.
+                $payment->shift_id = null;
+                $payment->processed_by = null;
+            }
+        });
+    }
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    public function shift(): BelongsTo
+    {
+        return $this->belongsTo(Shift::class);
+    }
+
+    public function processedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'processed_by');
     }
 
     /**

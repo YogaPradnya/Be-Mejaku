@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Merchant;
+use App\Models\OrderItem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -146,6 +147,14 @@ class AdminMerchantController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Tidak bisa menghapus satu-satunya merchant. Gunakan ?force=1 bila memang ingin reset.',
+            ], 409);
+        }
+
+        $menuIds = $merchant->menuItems()->pluck('id');
+        if ($menuIds->isNotEmpty() && OrderItem::whereIn('menu_item_id', $menuIds->all())->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Menu merchant ini sudah pernah dipesan, merchant tidak bisa dihapus.',
             ], 409);
         }
 

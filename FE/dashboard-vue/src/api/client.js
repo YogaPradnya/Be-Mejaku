@@ -61,12 +61,37 @@ async function request(path, options = {}) {
 
   if (!res.ok) {
     const err = new Error((data && data.message) || `API error ${res.status}`);
-    err.code = res.status === 401 ? 'UNAUTHENTICATED' : 'API_ERROR';
+    err.code = res.status === 401 ? 'UNAUTHENTICATED' : (data && data.code) || 'API_ERROR';
     err.status = res.status;
     err.data = data;
+    // Pelunasan ditolak karena belum ada shift: App.vue membuka modal Buka Shift.
+    if (err.code === 'NO_ACTIVE_SHIFT' && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('mejaku:need-shift'));
+    }
     throw err;
   }
   return data;
+}
+
+/** Unduh file (CSV laporan) dengan header Authorization. */
+async function download(path, filename) {
+  const headers = {};
+  const token = getToken();
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(baseUrl() + path, { headers });
+  if (!res.ok) {
+    let message = `API error ${res.status}`;
+    try { message = (await res.json()).message || message; } catch (e) { /* bukan JSON */ }
+    throw new Error(message);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 function query(params = {}) {
@@ -161,6 +186,25 @@ export const api = {
 
   // ---- Toko ----
   getStoreStatus: () => request('/admin/store/status'),
-  setStoreStatus: (isOpen) => request('/admin/store/status', { method: 'PUT', body: { is_open: isOpen } })
+  setStoreStatus: (isOpen) => request('/admin/store/status', { method: 'PUT', body: { is_open: isOpen } }),
+
+  // ---- Akun karyawan (khusus admin) ----
+  listUsers: (params = {}) => request('/admin/users' + query(params)),
+  createUser: (payload) => request('/admin/users', { method: 'POST', body: payload }),
+  updateUser: (id, payload) => request(`/admin/users/${id}`, { method: 'PUT', body: payload }),
+  deleteUser: (id) => request(`/admin/users/${id}`, { method: 'DELETE' }),
+
+  // ---- Shift ----
+  currentShift: () => request('/admin/shifts/current'),
+  openShift: (payload) => request('/admin/shifts/open', { method: 'POST', body: payload }),
+  closeShift: (payload) => request('/admin/shifts/close', { method: 'POST', body: payload }),
+  listShifts: (params = {}) => request('/admin/shifts' + query(params)),
+  getShift: (id) => request(`/admin/shifts/${id}`),
+
+  // ---- Laporan keuangan ----
+  dailyReport: (date) => request('/admin/reports/daily' + query({ date })),
+  monthlyReport: (month) => request('/admin/reports/monthly' + query({ month })),
+  exportDailyReport: (date) => download('/admin/reports/daily/export' + query({ date }), `laporan-harian-${date}.csv`),
+  exportMonthlyReport: (month) => download('/admin/reports/monthly/export' + query({ month }), `laporan-bulanan-${month}.csv`)
 };
 

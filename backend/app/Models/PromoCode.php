@@ -2,10 +2,18 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use App\Models\Concerns\HasIncrementingId;
+use MongoDB\Laravel\Eloquent\Model;
 
 class PromoCode extends Model
 {
+    use HasIncrementingId;
+
+    protected $attributes = [
+        'min_order' => 0,
+        'is_active' => true,
+    ];
+
     protected $fillable = [
         'code',
         'type',

@@ -31,11 +31,7 @@ class AdminAuthController extends Controller
             'success' => true,
             'message' => 'Login berhasil.',
             'data' => [
-                'user' => [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'email' => $user->email,
-                ],
+                'user' => $user->toProfile(),
                 'token' => $token,
                 'token_type' => 'Bearer',
                 'expires_in' => auth('api')->factory()->getTTL() * 60,
@@ -61,15 +57,9 @@ class AdminAuthController extends Controller
      */
     public function me(Request $request): JsonResponse
     {
-        $user = auth('api')->user();
-
         return response()->json([
             'success' => true,
-            'data' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-            ],
+            'data' => auth('api')->user()->toProfile(),
         ]);
     }
 }

@@ -51,7 +51,8 @@
               <td class="col-time font-mono text-sm">{{ order.date }}</td>
               <td class="col-customer" :title="order.customer"><span class="text-truncate">{{ order.customer }}</span></td>
               <td class="col-table">
-                <span class="badge badge-neutral">{{ order.tableCode }}{{ order.tableFloor ? ' • ' + order.tableFloor : '' }}</span>
+                <span v-if="order.isTakeAway" class="badge badge-warning">Take Away</span>
+                <span v-else class="badge badge-neutral">{{ order.tableCode }}{{ order.tableFloor ? ' • ' + order.tableFloor : '' }}</span>
               </td>
               <td class="col-items" :title="order.itemsSummary"><span class="text-truncate">{{ order.itemsSummary }}</span></td>
               <td class="col-total font-bold">{{ rupiah(order.total) }}</td>
@@ -105,14 +106,21 @@
           <button class="modal-close-btn" @click="addOpen = false">&times;</button>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="add-table">Meja</label>
-          <select id="add-table" v-model="addForm.table_code" class="form-select" required>
-            <option value="" disabled>Pilih meja</option>
-            <option v-for="t in addTables" :key="t.id" :value="t.code">
-              {{ t.code }}{{ t.floor ? ' • ' + t.floor : '' }}{{ t.is_active ? '' : ' (nonaktif)' }}
-            </option>
-          </select>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-md);">
+          <div class="form-group">
+            <label class="form-label" for="add-table">Meja / Jenis</label>
+            <select id="add-table" v-model="addForm.table_code" class="form-select" required>
+              <option value="" disabled>Pilih meja</option>
+              <option value="TAKEAWAY">Take Away (dibungkus)</option>
+              <option v-for="t in addTables" :key="t.id" :value="t.code">
+                Meja {{ t.code }}{{ t.floor ? ' • ' + t.floor : '' }}
+              </option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="add-name">Nama pelanggan{{ isAddTakeAway ? '' : ' (opsional)' }}</label>
+            <input id="add-name" v-model="addForm.customer_name" type="text" class="form-input" maxlength="60" :required="isAddTakeAway" placeholder="cth: Ibu Ani">
+          </div>
         </div>
 
         <div class="font-caption" style="color: #71717a; margin-bottom: var(--spacing-xs);">ITEM PESANAN</div>
@@ -120,7 +128,7 @@
         <div v-for="m in addMenus" :key="m.id" class="add-menu-row">
           <div>
             <div><strong>{{ m.name }}</strong></div>
-            <div class="font-caption" style="color: #71717a;">{{ rupiah(m.base_price) }}</div>
+            <div class="font-caption" style="color: #71717a;">{{ rupiah(m.base_price) }} · stok {{ m.stock }}</div>
           </div>
           <div class="cust-qty">
             <button type="button" class="btn btn-secondary btn-sm" @click="addDec(m.id)">−</button>
@@ -130,8 +138,8 @@
         </div>
 
         <div class="form-group" style="margin-top: var(--spacing-md);">
-          <label class="form-label" for="add-notes">Nama pelanggan / catatan (opsional)</label>
-          <input id="add-notes" v-model="addForm.notes" type="text" class="form-input" maxlength="150" placeholder="cth: Ibu Ani — bungkus">
+          <label class="form-label" for="add-notes">Catatan (opsional)</label>
+          <input id="add-notes" v-model="addForm.notes" type="text" class="form-input" maxlength="150" placeholder="cth: tanpa bawang goreng">
         </div>
 
         <div class="form-group">
@@ -147,7 +155,7 @@
 
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary btn-sm" @click="addOpen = false">Batal</button>
-          <button type="button" class="btn btn-primary btn-sm" :disabled="addBusy || addCount === 0 || !addForm.table_code" @click="submitAddOrder">
+          <button type="button" class="btn btn-primary btn-sm" :disabled="addBusy || addCount === 0 || !addForm.table_code || (isAddTakeAway && !addForm.customer_name.trim())" @click="submitAddOrder">
             {{ addBusy ? 'Menyimpan…' : 'Simpan Pesanan' }}
           </button>
         </div>
@@ -198,8 +206,9 @@ const addBusy = ref(false);
 const addTables = ref([]);
 const addMenus = ref([]);
 const addCart = ref({});
-const addForm = ref({ table_code: '', notes: '', promo_code: '' });
+const addForm = ref({ table_code: '', customer_name: '', notes: '', promo_code: '' });
 
+const isAddTakeAway = computed(() => addForm.value.table_code === 'TAKEAWAY');
 const addCount = computed(() => Object.values(addCart.value).reduce((a, b) => a + b, 0));
 const addTotal = computed(() => addMenus.value.reduce((s, m) => s + (m.base_price * (addCart.value[m.id] || 0)), 0));
 
@@ -211,7 +220,7 @@ function addDec(id) {
 
 async function openAddOrder() {
   addCart.value = {};
-  addForm.value = { table_code: '', notes: '', promo_code: '' };
+  addForm.value = { table_code: '', customer_name: '', notes: '', promo_code: '' };
   addOpen.value = true;
   try {
     const [tRes, mRes] = await Promise.all([api.listTables(), api.listMenus()]);
@@ -227,6 +236,7 @@ async function submitAddOrder() {
   try {
     const res = await api.createPublicOrder({
       table_code: addForm.value.table_code,
+      customer_name: addForm.value.customer_name.trim() || undefined,
       notes: addForm.value.notes.trim() || undefined,
       promo_code: addForm.value.promo_code.trim() || undefined,
       idempotency_key: (typeof crypto !== 'undefined' && crypto.randomUUID) ? `kasir-${crypto.randomUUID()}` : `kasir-${Date.now()}-${Math.random().toString(36).slice(2)}`,

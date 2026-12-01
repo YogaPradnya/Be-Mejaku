@@ -2,11 +2,18 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use App\Models\Concerns\HasIncrementingId;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use MongoDB\Laravel\Eloquent\Model;
 
 class MenuRating extends Model
 {
+    use HasIncrementingId;
+
+    protected $attributes = [
+        'customer_name' => 'Pelanggan',
+    ];
+
     protected $fillable = [
         'menu_item_id',
         'order_id',
@@ -16,6 +23,8 @@ class MenuRating extends Model
     ];
 
     protected $casts = [
+        'menu_item_id' => 'integer',
+        'order_id' => 'integer',
         'rating' => 'integer',
     ];
 

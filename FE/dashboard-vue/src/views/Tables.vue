@@ -5,6 +5,17 @@
       <button class="btn btn-primary btn-sm" :disabled="!canManage" @click="openAdd">+ Tambah Meja</button>
     </div>
 
+    <div class="card takeaway-card">
+      <div>
+        <h2 class="card-title" style="margin: 0;">QR Take Away</h2>
+        <p class="font-caption" style="color: #71717a; margin: 4px 0 0;">
+          Satu QR untuk pelanggan yang ingin dibungkus. Tempel di kasir atau pintu masuk —
+          pelanggan memesan tanpa meja dan wajib mengisi nama untuk dipanggil.
+        </p>
+      </div>
+      <button class="btn btn-primary btn-sm" @click="openQr(TAKE_AWAY)">Tampilkan QR</button>
+    </div>
+
     <div class="card">
       <div class="table-toolbar">
         <div class="font-caption" style="color: #71717a;">
@@ -81,8 +92,10 @@
       <div class="modal-card" style="text-align: center;">
         <div class="modal-header">
           <div>
-            <h3 class="modal-title">QR Meja {{ qrTable.code }}</h3>
-            <div class="font-caption" style="color: #71717a;">Tempel di meja, pelanggan pindai untuk memesan</div>
+            <h3 class="modal-title">{{ qrTitle }}</h3>
+            <div class="font-caption" style="color: #71717a;">
+              {{ qrTable.isTakeAway ? 'Tempel di kasir/pintu masuk, pelanggan pindai untuk pesan bungkus' : 'Tempel di meja, pelanggan pindai untuk memesan' }}
+            </div>
           </div>
           <button class="modal-close-btn" @click="qrTable = null">&times;</button>
         </div>
@@ -125,6 +138,8 @@ const qrBase = ref(
     : customerAppBase
 );
 const qrUrl = computed(() => `${String(qrBase.value || '').replace(/\/+$/, '')}/pesan/${qrTable.value?.code || ''}`);
+const TAKE_AWAY = { code: 'TAKEAWAY', isTakeAway: true };
+const qrTitle = computed(() => (qrTable.value?.isTakeAway ? 'QR Take Away' : `QR Meja ${qrTable.value?.code || ''}`));
 
 async function openQr(t) {
   qrTable.value = t;
@@ -142,7 +157,7 @@ async function drawTableQr() {
     const url = await QRCode.toDataURL(qrUrl.value, { width: 200, margin: 2 });
     const img = document.createElement('img');
     img.src = url;
-    img.alt = `QR Meja ${qrTable.value?.code || ''}`;
+    img.alt = qrTitle.value;
     img.style.width = '200px';
     img.style.height = '200px';
     box.appendChild(img);
@@ -164,7 +179,8 @@ function printQr() {
     window.print();
     return;
   }
-  w.document.write(`<html><head><title>QR Meja ${qrTable.value?.code || ''}</title></head><body style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;"><h2>Meja ${qrTable.value?.code || ''}</h2>${img ? `<img src="${img.src}" style="width:260px;height:260px;" />` : `<p>${qrUrl.value}</p>`}<p>${qrUrl.value}</p><script>window.onload=function(){window.print();}<\/script></body></html>`);
+  const heading = qrTable.value?.isTakeAway ? 'TAKE AWAY — Pesan Bungkus' : `Meja ${qrTable.value?.code || ''}`;
+  w.document.write(`<html><head><title>${qrTitle.value}</title></head><body style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;"><h2>${heading}</h2>${img ? `<img src="${img.src}" style="width:260px;height:260px;" />` : `<p>${qrUrl.value}</p>`}<p>${qrUrl.value}</p><script>window.onload=function(){window.print();}<\/script></body></html>`);
   w.document.close();
 }
 
@@ -246,3 +262,14 @@ async function remove(t) {
   }
 }
 </script>
+
+<style scoped>
+.takeaway-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+  background-color: var(--color-block-cream);
+}
+</style>

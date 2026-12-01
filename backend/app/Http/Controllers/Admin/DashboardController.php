@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\OrderItem;
 use Illuminate\Http\JsonResponse;
@@ -25,48 +26,49 @@ class DashboardController extends Controller
         $date = isset($validated['date'])
             ? Carbon::createFromFormat('Y-m-d', $validated['date'])
             : Carbon::today();
-        $merchantId = $validated['merchant_id'] ?? null;
+        $merchantId = isset($validated['merchant_id']) ? (int) $validated['merchant_id'] : null;
+
+        // Filter merchant: pesanan yang memuat minimal satu menu milik merchant tsb.
+        $merchantMenuIds = $merchantId
+            ? MenuItem::where('merchant_id', $merchantId)->pluck('id')->all()
+            : null;
+        $merchantOrderIds = $merchantId
+            ? OrderItem::whereIn('menu_item_id', $merchantMenuIds)->pluck('order_id')->unique()->values()->all()
+            : null;
 
         $dayOrders = Order::whereBetween('created_at', [$date->copy()->startOfDay(), $date->copy()->endOfDay()])
-            ->when($merchantId, fn ($q) => $q->whereHas('items.menuItem', fn ($qq) => $qq->where('merchant_id', $merchantId)));
+            ->when($merchantId, fn ($q) => $q->whereIn('id', $merchantOrderIds));
 
         $paidOrders = (clone $dayOrders)->where('payment_status', 'paid');
 
         $revenueToday = (int) (clone $paidOrders)->sum('total');
         $totalOrdersToday = (int) (clone $dayOrders)->count();
 
-        $soldItemsToday = (int) OrderItem::whereHas('order', function ($q) use ($date, $merchantId) {
-            $q->whereBetween('created_at', [$date->copy()->startOfDay(), $date->copy()->endOfDay()])
-                ->where('payment_status', 'paid');
-        })->when($merchantId, fn ($q) => $q->whereHas('menuItem', fn ($qq) => $qq->where('merchant_id', $merchantId)))
+        $paidOrderIds = (clone $paidOrders)->pluck('id')->all();
+        $paidItems = OrderItem::whereIn('order_id', $paidOrderIds)->get(['menu_item_id', 'quantity']);
+
+        $soldItemsToday = (int) $paidItems
+            ->when($merchantId, fn ($items) => $items->whereIn('menu_item_id', $merchantMenuIds))
             ->sum('quantity');
 
-        $kitchenCounts = (clone $dayOrders)
-            ->selectRaw('preparation_status, COUNT(*) as count')
-            ->groupBy('preparation_status')
-            ->pluck('count', 'preparation_status');
+        $kitchenCounts = (clone $dayOrders)->pluck('preparation_status')->countBy();
 
         $pendingPayments = (int) Order::where('payment_status', 'pending')
-            ->when($merchantId, fn ($q) => $q->whereHas('items.menuItem', fn ($qq) => $qq->where('merchant_id', $merchantId)))
+            ->when($merchantId, fn ($q) => $q->whereIn('id', $merchantOrderIds))
             ->count();
 
-        $topItems = OrderItem::with('menuItem:id,name')
-            ->whereHas('order', function ($q) use ($date, $merchantId) {
-                $q->whereBetween('created_at', [$date->copy()->startOfDay(), $date->copy()->endOfDay()])
-                    ->where('payment_status', 'paid');
-                if ($merchantId) {
-                    $q->whereHas('items.menuItem', fn ($qq) => $qq->where('merchant_id', $merchantId));
-                }
-            })
-            ->selectRaw('menu_item_id, SUM(quantity) as qty')
+        $topQuantities = $paidItems
             ->groupBy('menu_item_id')
-            ->orderByDesc('qty')
-            ->limit(5)
-            ->get()
-            ->map(fn ($row) => [
-                'menu_item_id' => $row->menu_item_id,
-                'name' => $row->menuItem->name ?? '-',
-                'qty' => (int) $row->qty,
+            ->map(fn ($rows) => (int) $rows->sum('quantity'))
+            ->sortDesc()
+            ->take(5);
+        $menuNames = MenuItem::whereIn('id', $topQuantities->keys()->all())->pluck('name', 'id');
+
+        $topItems = $topQuantities
+            ->map(fn ($qty, $menuItemId) => [
+                'menu_item_id' => (int) $menuItemId,
+                'name' => $menuNames[$menuItemId] ?? '-',
+                'qty' => $qty,
             ])
             ->values();
 

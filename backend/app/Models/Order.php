@@ -2,16 +2,27 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use App\Models\Concerns\HasIncrementingId;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use MongoDB\Laravel\Eloquent\Model;
 
 class Order extends Model
 {
+    use HasIncrementingId;
+
+    protected $attributes = [
+        'discount' => 0,
+        'delivery_type' => 'dine_in',
+        'payment_status' => 'pending',
+        'preparation_status' => 'received',
+    ];
+
     protected $fillable = [
         'order_number',
         'table_id',
+        'customer_name',
         'notes',
         'subtotal',
         'service_fee',
@@ -26,6 +37,7 @@ class Order extends Model
     ];
 
     protected $casts = [
+        'table_id' => 'integer',
         'subtotal' => 'integer',
         'service_fee' => 'integer',
         'tax' => 'integer',
@@ -36,6 +48,13 @@ class Order extends Model
     /**
      * Status pembayaran yang valid.
      */
+    const TYPE_DINE_IN = 'dine_in';
+
+    const TYPE_TAKE_AWAY = 'take_away';
+
+    /** Kode "meja" pada QR Take Away (/pesan/TAKEAWAY). */
+    const TAKE_AWAY_CODE = 'TAKEAWAY';
+
     const PAYMENT_STATUSES = ['pending', 'checking', 'paid', 'failed', 'expired', 'cancelled'];
 
     /**
@@ -64,12 +83,19 @@ class Order extends Model
      */
     public function payment(): HasOne
     {
-        return $this->hasOne(Payment::class)->latestOfMany();
+        // latestOfMany() butuh subquery SQL; urutan menurun membuat eager load
+        // maupun lazy load mengambil payment terbaru.
+        return $this->hasOne(Payment::class)->orderByDesc('id');
     }
 
     /**
      * Cek apakah pesanan sudah dibayar.
      */
+    public function isTakeAway(): bool
+    {
+        return $this->delivery_type === self::TYPE_TAKE_AWAY;
+    }
+
     public function isPaid(): bool
     {
         return $this->payment_status === 'paid';

@@ -29,9 +29,19 @@ export function formatDateTime(iso) {
   return new Date(iso).toLocaleString('id-ID');
 }
 
+/** "Meja A12" atau "Take Away · Andi" untuk label tempat pesanan. */
+export function placeLabel(o) {
+  if (o.delivery_type === 'take_away') {
+    return `Take Away${o.customer_name ? ' · ' + o.customer_name : ''}`;
+  }
+  const t = o.table || {};
+  return `Meja ${t.code || '-'}${t.floor ? ' • ' + t.floor : ''}`;
+}
+
 /** Samakan bentuk order API backend menjadi baris tabel dashboard. */
 export function adaptApiOrder(o) {
   const table = o.table || {};
+  const isTakeAway = o.delivery_type === 'take_away';
   const items = (o.items || []).map((it) => {
     const parts = [it.menu_item ? it.menu_item.name : 'Item'];
     if (it.portion) parts.push(`Porsi ${it.portion.name}`);
@@ -43,9 +53,13 @@ export function adaptApiOrder(o) {
     source: 'api',
     id: o.order_number,
     date: formatDateTime(o.created_at),
-    customer: o.notes || '-',
-    tableCode: table.code || '-',
-    tableFloor: table.floor || '',
+    customer: o.customer_name || o.notes || '-',
+    customerName: o.customer_name || '',
+    notes: o.notes || '',
+    isTakeAway,
+    place: isTakeAway ? placeLabel(o) : `Meja ${table.code || '-'}`,
+    tableCode: isTakeAway ? 'TAKE AWAY' : table.code || '-',
+    tableFloor: isTakeAway ? '' : table.floor || '',
     items,
     itemsSummary: items.map((i) => `${i.name} (${i.qty}x)`).join(', '),
     total: o.total,
@@ -63,7 +77,7 @@ export function buildOrderDetail(data, source) {
     const stageMap = { received: 0, preparing: 1, ready: 2, completed: 3 };
     return {
       id: data.order_number,
-      tableLabel: `Meja ${t.code || '-'}${t.floor ? ' • ' + t.floor : ''}`,
+      tableLabel: placeLabel({ ...data, table: t }),
       prepKey: data.preparation_status,
       payKey: data.payment_status,
       prepLabel: PREP_LABEL[data.preparation_status] || data.preparation_status,
@@ -102,7 +116,7 @@ export function toReceiptOrder(row) {
     return {
       id: row.id,
       date: row.date,
-      customer: `Meja ${row.tableCode}`,
+      customer: row.place,
       method: row.method,
       items: row.items.map((i) => ({ name: i.name, qty: i.qty, price: i.price })),
       subtotal: c.subtotal ?? row.total,

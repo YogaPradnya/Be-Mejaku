@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\IdempotencyMiddleware;
 use App\Http\Middleware\DemoModeHeader;
+use App\Http\Middleware\EnsureRole;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -25,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Alias middleware untuk penggunaan di routes
         $middleware->alias([
             'idempotency' => IdempotencyMiddleware::class,
+            'role' => EnsureRole::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -17,6 +17,21 @@
       </div>
 
       <button
+        v-if="session.loggedIn"
+        type="button"
+        class="btn-shift"
+        :class="session.shift ? 'active' : 'idle'"
+        :title="session.shift ? 'Klik untuk menutup shift' : 'Belum ada shift aktif — klik untuk memulai shift'"
+        @click="session.shiftModal = session.shift ? 'close' : 'open'"
+      >
+        <span class="store-status-dot"></span>
+        <span v-if="session.shift">
+          Shift {{ session.shift.user.name }} · <strong>{{ rupiah(session.shift.total_sales) }}</strong>
+        </span>
+        <span v-else>Buka Shift</span>
+      </button>
+
+      <button
         type="button"
         class="btn-store-toggle"
         :class="session.storeOpen ? 'open' : 'closed'"
@@ -37,6 +52,7 @@ import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { session, logout } from '../store/session.js';
 import { api } from '../api/client.js';
+import { rupiah } from '../utils/orders.js';
 import { notify, notifySuccess } from '../store/alert.js';
 
 defineProps({ title: { type: String, default: 'Ringkasan' } });
@@ -96,6 +112,7 @@ async function authAction() {
   padding-bottom: 6px;
 }
 
+.btn-shift,
 .btn-store-toggle {
   display: inline-flex;
   align-items: center;
@@ -123,10 +140,22 @@ async function authAction() {
   color: var(--color-ink);
 }
 
+.btn-shift.active {
+  background-color: var(--color-block-lime);
+  color: var(--color-ink);
+}
+
+.btn-shift.idle {
+  background-color: var(--color-block-cream);
+  color: var(--color-ink);
+  border-color: var(--color-hairline);
+}
+
 @media (max-width: 768px) {
   .topbar-search-wrapper {
     display: none;
   }
+  .btn-shift,
   .btn-store-toggle {
     padding: 6px 12px;
     font-size: 12px;

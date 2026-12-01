@@ -14,7 +14,7 @@
     <nav class="sidebar-nav">
       <div class="nav-section-title">Menu Utama</div>
       <RouterLink
-        v-for="item in mainMenu"
+        v-for="item in visible(mainMenu)"
         :key="item.route"
         :to="{ name: item.route }"
         class="nav-item"
@@ -27,7 +27,7 @@
 
       <div class="nav-section-title" style="margin-top: 16px;">Kelola</div>
       <RouterLink
-        v-for="item in manageMenu"
+        v-for="item in visible(manageMenu)"
         :key="item.route"
         :to="{ name: item.route }"
         class="nav-item"
@@ -45,20 +45,40 @@
         </span>
         <span class="nav-text">Kasir & Pembayaran</span>
       </RouterLink>
+      <RouterLink :to="{ name: 'reports' }" class="nav-item" active-class="active" @click="session.sidebarOpen = false">
+        <span class="nav-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="8" y1="13" x2="16" y2="13" /><line x1="8" y1="17" x2="13" y2="17" /></svg>
+        </span>
+        <span class="nav-text">Laporan Keuangan</span>
+      </RouterLink>
     </nav>
 
     <div class="sidebar-footer">
-      <div class="user-avatar">{{ session.loggedIn ? 'ADM' : 'GST' }}</div>
+      <div class="user-avatar">{{ initials }}</div>
       <div class="user-info">
-        <div class="user-name">{{ session.loggedIn ? 'Administrator' : 'Tamu (Lokal)' }}</div>
-        <div class="user-role">Kasir & Toko</div>
+        <div class="user-name">{{ session.user?.name || 'Tamu' }}</div>
+        <div class="user-role">{{ roleLabel }}</div>
       </div>
     </div>
   </aside>
 </template>
 
 <script setup>
-import { session } from '../store/session.js';
+import { computed } from 'vue';
+import { session, isAdmin } from '../store/session.js';
+
+const visible = (items) => items.filter((item) => !item.adminOnly || isAdmin());
+
+const initials = computed(() => {
+  const name = session.user?.name;
+  if (!name) return 'GST';
+  return name.split(/\s+/).map((w) => w[0]).join('').slice(0, 3).toUpperCase();
+});
+
+const roleLabel = computed(() => {
+  if (!session.user) return 'Belum masuk';
+  return session.user.role === 'admin' ? 'Admin' : 'Karyawan / Kasir';
+});
 
 const mainMenu = [
   {
@@ -79,6 +99,7 @@ const mainMenu = [
   {
     route: 'menu-management',
     label: 'Kelola Menu',
+    adminOnly: true,
     icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>'
   }
 ];
@@ -92,7 +113,14 @@ const manageMenu = [
   {
     route: 'promos',
     label: 'Kelola Promo',
+    adminOnly: true,
     icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41L11 3H4v7l9.59 9.59a2 2 0 0 0 2.82 0l4.18-4.18a2 2 0 0 0 0-2.82z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>'
+  },
+  {
+    route: 'users',
+    label: 'Kelola Karyawan',
+    adminOnly: true,
+    icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
   }
 ];
 </script>

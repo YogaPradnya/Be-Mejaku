@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Order;
 use App\Models\Table;
 use Illuminate\Http\JsonResponse;
 
@@ -34,6 +35,18 @@ class TableController extends Controller
      */
     public function show(string $code): JsonResponse
     {
+        if (strtoupper(trim($code)) === Order::TAKE_AWAY_CODE) {
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'id' => null,
+                    'code' => Order::TAKE_AWAY_CODE,
+                    'floor' => 'Take Away',
+                    'is_take_away' => true,
+                ],
+            ]);
+        }
+
         $table = Table::where('code', strtoupper(trim($code)))
             ->where('is_active', true)
             ->first();

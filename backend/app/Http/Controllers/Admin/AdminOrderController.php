@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Shift;
 use App\Services\OrderService;
 use App\Services\PaymentService;
 use Illuminate\Http\JsonResponse;
@@ -29,6 +30,7 @@ class AdminOrderController extends Controller
             'payment_status' => 'sometimes|string|in:pending,checking,paid,failed,expired,cancelled',
             'search' => 'sometimes|string|max:100',
             'table_code' => 'sometimes|string|max:20',
+            'delivery_type' => 'sometimes|string|in:dine_in,delivery,take_away',
             'page' => 'sometimes|integer|min:1',
             'per_page' => 'sometimes|integer|min:1|max:100',
             'sort' => 'sometimes|string|in:latest,oldest',
@@ -51,14 +53,23 @@ class AdminOrderController extends Controller
             $query->where('payment_status', $validated['payment_status']);
         }
 
+        if (!empty($validated['delivery_type'])) {
+            $query->where('delivery_type', $validated['delivery_type']);
+        }
+
         if (!empty($validated['table_code'])) {
-            $query->whereHas('table', fn ($q) => $q->where('code', $validated['table_code']));
+            if (strtoupper($validated['table_code']) === Order::TAKE_AWAY_CODE) {
+                $query->where('delivery_type', Order::TYPE_TAKE_AWAY);
+            } else {
+                $query->whereHas('table', fn ($q) => $q->where('code', $validated['table_code']));
+            }
         }
 
         if (!empty($validated['search'])) {
             $search = $validated['search'];
             $query->where(function ($q) use ($search) {
                 $q->where('order_number', 'like', "%{$search}%")
+                    ->orWhere('customer_name', 'like', "%{$search}%")
                     ->orWhere('promo_code', 'like', "%{$search}%")
                     ->orWhere('notes', 'like', "%{$search}%");
             });
@@ -174,6 +185,15 @@ class AdminOrderController extends Controller
         }
 
         $status = $request->payment_status;
+
+        if ($status === 'paid' && !Shift::current()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Buka shift terlebih dahulu sebelum menerima pembayaran.',
+                'code' => 'NO_ACTIVE_SHIFT',
+            ], 422);
+        }
+
         $order->update(['payment_status' => $status]);
 
         $payment = Payment::where('order_id', $order->id)->latest()->first();
@@ -190,10 +210,17 @@ class AdminOrderController extends Controller
             ]);
         }
         if ($payment && in_array($payment->status, ['pending', 'failed', 'expired', 'paid'])) {
-            $payment->update([
+            $update = [
                 'status' => $status === 'paid' ? 'paid' : $status,
                 'paid_at' => $status === 'paid' ? now() : $payment->paid_at,
-            ]);
+            ];
+            // Dilunasi manual oleh kasir = uang diterima di laci, walau pelanggan
+            // sempat memilih QRIS/VA; tanpa ini selisih kas shift jadi salah.
+            if ($status === 'paid' && $payment->status !== 'paid') {
+                $update['method'] = 'cashier';
+                $update['payment_type'] = 'cashier';
+            }
+            $payment->update($update);
         }
 
         if ($status === 'paid' && $order->preparation_status === 'received') {

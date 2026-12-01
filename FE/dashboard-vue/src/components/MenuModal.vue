@@ -11,10 +11,17 @@
           <input id="menu-name" v-model="form.name" type="text" class="form-input" required placeholder="Contoh: Nasi Campur Bali Agung">
         </div>
 
-        <div class="form-group">
-          <label class="form-label">Merchant</label>
-          <div class="form-input" style="background: var(--color-surface-soft);">{{ merchants.length ? merchants[0].name : 'Memuat…' }}</div>
-          <div class="font-caption" style="color:#71717a; margin-top:4px;">Konsep 1 merchant — otomatis ikut merchant ini.</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-md);">
+          <div class="form-group">
+            <label class="form-label" for="menu-category">Kategori</label>
+            <select id="menu-category" v-model="form.category" class="form-select" required>
+              <option v-for="c in MENU_CATEGORIES" :key="c.id" :value="c.id">{{ c.name }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Merchant</label>
+            <div class="form-input" style="background: var(--color-surface-soft);">{{ merchants.length ? merchants[0].name : 'Memuat…' }}</div>
+          </div>
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-md);">
@@ -88,6 +95,7 @@
 <script setup>
 import { reactive, ref, watch } from 'vue';
 import { api } from '../api/client.js';
+import { MENU_CATEGORIES } from '../utils/categories.js';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -98,6 +106,7 @@ const emit = defineEmits(['close', 'save']);
 
 const form = reactive({
   name: '',
+  category: 'makanan-utama',
   merchant_id: '',
   base_price: '',
   stock: '',
@@ -114,6 +123,7 @@ const uploadError = ref('');
 function reset() {
   Object.assign(form, {
     name: '',
+    category: 'makanan-utama',
     merchant_id: props.merchants.length ? props.merchants[0].id : '',
     base_price: '',
     stock: '',
@@ -134,6 +144,7 @@ watch(() => props.open, (v) => {
   if (props.editing) {
     const e = props.editing;
     form.name = e.name || '';
+    form.category = e.category || 'makanan-utama';
     // Single-merchant: selalu pakai merchant pertama, abaikan merchant_id lama.
     form.merchant_id = props.merchants.length ? props.merchants[0].id : (e.merchant_id || '');
     form.base_price = e.base_price ?? '';
@@ -176,6 +187,7 @@ function submit() {
       payload: {
         merchant_id: Number(form.merchant_id) || undefined,
         name: form.name.trim(),
+        category: form.category,
         description: form.description.trim(),
         // null eksplisit = hapus foto; undefined = biarkan seperti semula.
         image: form.image || null,

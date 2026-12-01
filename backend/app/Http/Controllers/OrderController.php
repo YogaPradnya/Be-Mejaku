@@ -39,7 +39,8 @@ class OrderController extends Controller
             $order->load(['items.menuItem', 'items.portion', 'items.spiceLevel', 'items.addons', 'table']);
 
             app(\App\Services\NoSqlSyncService::class)->recordOrderAudit($order->order_number, 'order_created', [
-                'customer_name' => $order->notes,
+                'customer_name' => $order->customer_name,
+                'delivery_type' => $order->delivery_type,
                 'total_amount' => $order->total,
                 'items_count' => $order->items->count(),
             ]);

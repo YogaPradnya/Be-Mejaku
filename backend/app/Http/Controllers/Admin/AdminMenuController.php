@@ -7,9 +7,9 @@ use App\Models\Merchant;
 use App\Models\MenuItem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class AdminMenuController extends Controller
 {
@@ -34,7 +34,7 @@ class AdminMenuController extends Controller
         }
 
         if (!empty($validated['merchant_id'])) {
-            $query->where('merchant_id', $validated['merchant_id']);
+            $query->where('merchant_id', (int) $validated['merchant_id']);
         }
 
         if (!empty($validated['search'])) {
@@ -76,6 +76,7 @@ class AdminMenuController extends Controller
             // Single-merchant: merchant_id opsional, bila dikirim akan diabaikan
             // dan dipaksa ke merchant satu-satunya.
             'merchant_id' => 'sometimes|integer|exists:merchants,id',
+            'category' => ['sometimes', 'string', Rule::in(array_keys(MenuItem::CATEGORIES))],
             'name' => 'required|string|max:150',
             'description' => 'sometimes|nullable|string',
             'base_price' => 'required|integer|min:0|max:100000000',
@@ -126,37 +127,36 @@ class AdminMenuController extends Controller
             return response()->json(['success' => false, 'message' => 'Belum ada merchant. Buat merchant terlebih dahulu.'], 422);
         }
 
-        $item = DB::transaction(function () use ($validated, $merchant) {
-            $item = MenuItem::create([
-                'merchant_id' => $merchant->id,
-                'name' => $validated['name'],
-                'slug' => $this->uniqueSlug($validated['name']),
-                'description' => $validated['description'] ?? null,
-                'base_price' => $validated['base_price'],
-                'stock' => $validated['stock'] ?? 0,
-                'has_spice_option' => $validated['has_spice_option'] ?? true,
-                'image' => $validated['image'] ?? null,
-                'is_available' => $validated['is_available'] ?? true,
+        $item = MenuItem::create([
+            'merchant_id' => $merchant->id,
+            'category' => $validated['category'] ?? 'makanan-utama',
+            'name' => $validated['name'],
+            'slug' => $this->uniqueSlug($validated['name']),
+            'description' => $validated['description'] ?? null,
+            'base_price' => $validated['base_price'],
+            'stock' => $validated['stock'] ?? 0,
+            'has_spice_option' => $validated['has_spice_option'] ?? true,
+            'image' => $validated['image'] ?? null,
+            'is_available' => $validated['is_available'] ?? true,
+        ]);
+
+        foreach ($validated['portions'] ?? [] as $i => $p) {
+            $item->portions()->create([
+                'name' => $p['name'],
+                'surcharge' => $p['surcharge'] ?? 0,
+                'sort_order' => $i + 1,
             ]);
+        }
 
-            foreach ($validated['portions'] ?? [] as $i => $p) {
-                $item->portions()->create([
-                    'name' => $p['name'],
-                    'surcharge' => $p['surcharge'] ?? 0,
-                    'sort_order' => $i + 1,
-                ]);
-            }
+        foreach ($validated['addons'] ?? [] as $i => $a) {
+            $item->addons()->create([
+                'name' => $a['name'],
+                'price' => $a['price'] ?? 0,
+                'sort_order' => $i + 1,
+            ]);
+        }
 
-            foreach ($validated['addons'] ?? [] as $i => $a) {
-                $item->addons()->create([
-                    'name' => $a['name'],
-                    'price' => $a['price'] ?? 0,
-                    'sort_order' => $i + 1,
-                ]);
-            }
-
-            return $item->load(['merchant', 'portions', 'addons']);
-        });
+        $item->load(['merchant', 'portions', 'addons']);
 
         return response()->json([
             'success' => true,
@@ -186,37 +186,35 @@ class AdminMenuController extends Controller
         // Single-merchant: menu tidak bisa pindah merchant, abaikan input merchant_id.
         unset($validated['merchant_id']);
 
-        $item = DB::transaction(function () use ($item, $validated) {
-            $update = collect($validated)->except(['portions', 'addons'])->toArray();
-            if (isset($validated['name']) && $validated['name'] !== $item->name) {
-                $update['slug'] = $this->uniqueSlug($validated['name'], $item->id);
-            }
-            $item->update($update);
+        $update = collect($validated)->except(['portions', 'addons'])->toArray();
+        if (isset($validated['name']) && $validated['name'] !== $item->name) {
+            $update['slug'] = $this->uniqueSlug($validated['name'], $item->id);
+        }
+        $item->update($update);
 
-            if (array_key_exists('portions', $validated)) {
-                $item->portions()->delete();
-                foreach ($validated['portions'] ?? [] as $i => $p) {
-                    $item->portions()->create([
-                        'name' => $p['name'],
-                        'surcharge' => $p['surcharge'] ?? 0,
-                        'sort_order' => $i + 1,
-                    ]);
-                }
+        if (array_key_exists('portions', $validated)) {
+            $item->portions()->delete();
+            foreach ($validated['portions'] ?? [] as $i => $p) {
+                $item->portions()->create([
+                    'name' => $p['name'],
+                    'surcharge' => $p['surcharge'] ?? 0,
+                    'sort_order' => $i + 1,
+                ]);
             }
+        }
 
-            if (array_key_exists('addons', $validated)) {
-                $item->addons()->delete();
-                foreach ($validated['addons'] ?? [] as $i => $a) {
-                    $item->addons()->create([
-                        'name' => $a['name'],
-                        'price' => $a['price'] ?? 0,
-                        'sort_order' => $i + 1,
-                    ]);
-                }
+        if (array_key_exists('addons', $validated)) {
+            $item->addons()->delete();
+            foreach ($validated['addons'] ?? [] as $i => $a) {
+                $item->addons()->create([
+                    'name' => $a['name'],
+                    'price' => $a['price'] ?? 0,
+                    'sort_order' => $i + 1,
+                ]);
             }
+        }
 
-            return $item->fresh(['merchant', 'portions', 'addons']);
-        });
+        $item = $item->fresh(['merchant', 'portions', 'addons']);
 
         return response()->json([
             'success' => true,
@@ -315,6 +313,13 @@ class AdminMenuController extends Controller
         }
 
         if ($request->boolean('force')) {
+            if ($item->orderItems()->exists()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Menu sudah pernah dipesan, tidak bisa dihapus permanen. Nonaktifkan saja.',
+                ], 409);
+            }
+
             $item->delete();
 
             return response()->json(['success' => true, 'message' => 'Menu dihapus permanen.']);

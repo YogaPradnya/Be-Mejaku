@@ -11,7 +11,7 @@
 
       <div class="login-header">
         <h2 class="login-title">Masuk Akun</h2>
-        <p class="login-desc">Silakan masukkan email dan password admin Anda untuk melanjutkan.</p>
+        <p class="login-desc">Masuk dengan akun admin atau karyawan Anda untuk melanjutkan.</p>
       </div>
 
       <form class="login-form" @submit.prevent="handleLogin">
@@ -55,7 +55,7 @@
 import { reactive, ref, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { api, setToken, isLoggedIn } from '../api/client.js';
-import { refreshApi, session, fetchStore } from '../store/session.js';
+import { refreshApi, session, fetchStore, setUser } from '../store/session.js';
 import { notify, notifySuccess } from '../store/alert.js';
 
 const router = useRouter();
@@ -91,10 +91,11 @@ async function handleLogin() {
   try {
     const res = await api.login(form.email.trim(), form.password);
     setToken(res.data.token);
+    setUser(res.data.user);
     form.password = '';
     session.loggedIn = true;
     await Promise.all([refreshApi(), fetchStore()]);
-    notifySuccess('Masuk berhasil. Selamat datang kembali.');
+    notifySuccess(`Masuk berhasil. Selamat datang, ${res.data.user.name}.`);
 
     const target = route.query.redirect || '/overview';
     router.push(target);

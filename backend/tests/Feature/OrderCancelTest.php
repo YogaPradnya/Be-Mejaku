@@ -4,12 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\MenuItem;
 use App\Models\Order;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Tests\TestCase;
 
 class OrderCancelTest extends TestCase
 {
-    use RefreshDatabase;
+    use DatabaseMigrations;
 
     protected function setUp(): void
     {

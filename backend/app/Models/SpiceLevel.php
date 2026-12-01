@@ -2,10 +2,17 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use App\Models\Concerns\HasIncrementingId;
+use MongoDB\Laravel\Eloquent\Model;
 
 class SpiceLevel extends Model
 {
+    use HasIncrementingId;
+
+    protected $attributes = [
+        'sort_order' => 0,
+    ];
+
     protected $fillable = [
         'name',
         'level',

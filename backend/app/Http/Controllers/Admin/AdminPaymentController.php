@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Services\PaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class AdminPaymentController extends Controller
 {
@@ -43,7 +44,8 @@ class AdminPaymentController extends Controller
         }
 
         if (!empty($validated['date'])) {
-            $query->whereDate('created_at', $validated['date']);
+            $day = Carbon::createFromFormat('Y-m-d', $validated['date']);
+            $query->whereBetween('created_at', [$day->copy()->startOfDay(), $day->copy()->endOfDay()]);
         }
 
         if (!empty($validated['search'])) {

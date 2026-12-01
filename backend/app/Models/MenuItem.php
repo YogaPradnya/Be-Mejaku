@@ -2,14 +2,36 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use App\Models\Concerns\HasIncrementingId;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use MongoDB\Laravel\Eloquent\Model;
 
 class MenuItem extends Model
 {
+    use HasIncrementingId;
+
+    /** Slug kategori; harus sama dengan MENU_CATEGORIES di FE pelanggan. */
+    const CATEGORIES = [
+        'makanan-utama' => 'Makanan Utama',
+        'sate-bakaran' => 'Sate & Bakaran',
+        'hidangan-berkuah' => 'Hidangan Berkuah',
+        'kudapan-snack' => 'Kudapan & Snack',
+        'minuman-dessert' => 'Minuman & Penutup',
+    ];
+
+    protected $attributes = [
+        'category' => 'makanan-utama',
+        'stock' => 0,
+        'has_spice_option' => true,
+        'rating' => 0.0,
+        'rating_count' => 0,
+        'is_available' => true,
+    ];
+
     protected $fillable = [
         'merchant_id',
+        'category',
         'name',
         'slug',
         'description',
@@ -23,6 +45,7 @@ class MenuItem extends Model
     ];
 
     protected $casts = [
+        'merchant_id' => 'integer',
         'base_price' => 'integer',
         'stock' => 'integer',
         'has_spice_option' => 'boolean',
@@ -34,6 +57,21 @@ class MenuItem extends Model
     /**
      * Merchant pemilik menu ini.
      */
+    protected static function booted(): void
+    {
+        // Pengganti ON DELETE CASCADE dari skema SQL lama.
+        static::deleting(function (MenuItem $item) {
+            $item->portions()->delete();
+            $item->addons()->delete();
+            $item->ratings()->delete();
+        });
+    }
+
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
     public function merchant(): BelongsTo
     {
         return $this->belongsTo(Merchant::class);

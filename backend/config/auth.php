@@ -69,7 +69,7 @@ return [
 
     'providers' => [
         'users' => [
-            'driver' => 'eloquent',
+            'driver' => 'mongodb',
             'model' => env('AUTH_MODEL', User::class),
         ],
 

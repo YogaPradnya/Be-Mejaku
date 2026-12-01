@@ -4,12 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\MenuItem;
 use App\Models\Table;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Tests\TestCase;
 
 class ApiEndpointsTest extends TestCase
 {
-    use RefreshDatabase;
+    use DatabaseMigrations;
 
     protected function setUp(): void
     {

@@ -6,7 +6,6 @@ use App\Models\Order;
 use App\Models\MenuItem;
 use App\Models\Payment;
 use App\Models\Table;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -42,76 +41,77 @@ class OrderService
      */
     public function createOrder(array $data): Order
     {
-        $table = Table::where('code', $data['table_code'])->firstOrFail();
+        $deliveryType = $data['delivery_type'] ?? Order::TYPE_DINE_IN;
+        $table = $deliveryType === Order::TYPE_TAKE_AWAY
+            ? null
+            : Table::where('code', $data['table_code'])->firstOrFail();
 
-        return DB::transaction(function () use ($data, $table) {
-            $subtotal = 0;
-            $orderItems = [];
+        $subtotal = 0;
+        $orderItems = [];
 
-            // Kalkulasi harga setiap item (authoritative, server-side)
-            foreach ($data['items'] as $itemData) {
-                // Kunci baris agar dua pesanan bersamaan tidak oversell.
-                $menuItem = MenuItem::where('id', $itemData['menu_item_id'])->lockForUpdate()->first();
+        // Kalkulasi harga setiap item (authoritative, server-side)
+        foreach ($data['items'] as $itemData) {
+            $menuItem = MenuItem::find((int) $itemData['menu_item_id']);
 
-                if (!$menuItem) {
-                    throw ValidationException::withMessages([
-                        'items' => 'Menu tidak ditemukan.',
-                    ]);
-                }
-
-                $quantity = $itemData['quantity'];
-
-                if (!$menuItem->is_available) {
-                    throw ValidationException::withMessages([
-                        'items' => "Menu \"{$menuItem->name}\" sedang nonaktif.",
-                    ]);
-                }
-
-                if ($menuItem->stock < $quantity) {
-                    throw ValidationException::withMessages([
-                        'items' => "Stok \"{$menuItem->name}\" tidak cukup (sisa {$menuItem->stock}).",
-                    ]);
-                }
-
-                $portionId = $itemData['portion_id'] ?? null;
-                $addonIds = $itemData['addon_ids'] ?? [];
-
-                // Gunakan PricingService untuk kalkulasi
-                $pricing = $this->pricingService->calculateUnitPrice($menuItem, $portionId, $addonIds);
-                $lineTotal = $this->pricingService->calculateLineTotal($pricing['unit_price'], $quantity);
-                $subtotal += $lineTotal;
-
-                $orderItems[] = [
-                    'menu_item_id' => $menuItem->id,
-                    'menu_portion_id' => $portionId,
-                    'spice_level_id' => $itemData['spice_level_id'] ?? null,
-                    'quantity' => $quantity,
-                    'unit_price' => $pricing['unit_price'],
-                    'line_total' => $lineTotal,
-                    'addons' => $pricing['addons_detail'],
-                ];
+            if (!$menuItem) {
+                throw ValidationException::withMessages([
+                    'items' => 'Menu tidak ditemukan.',
+                ]);
             }
 
-            // Hitung diskon dari promo
-            $discount = 0;
-            $promoCode = $data['promo_code'] ?? null;
-            if ($promoCode) {
-                $promoResult = $this->promoService->validateAndCalculate($promoCode, $subtotal);
-                if ($promoResult['valid']) {
-                    $discount = $promoResult['discount'];
-                }
+            $quantity = (int) $itemData['quantity'];
+
+            if (!$menuItem->is_available) {
+                throw ValidationException::withMessages([
+                    'items' => "Menu \"{$menuItem->name}\" sedang nonaktif.",
+                ]);
             }
 
-            // Hitung ringkasan biaya via PricingService
-            $summary = $this->pricingService->calculateOrderSummary($subtotal, $discount);
+            if ($menuItem->stock < $quantity) {
+                throw ValidationException::withMessages([
+                    'items' => "Stok \"{$menuItem->name}\" tidak cukup (sisa {$menuItem->stock}).",
+                ]);
+            }
 
-            // Generate order number
-            $orderNumber = $this->generateOrderNumber($summary['total']);
+            $portionId = isset($itemData['portion_id']) ? (int) $itemData['portion_id'] : null;
+            $addonIds = array_map('intval', $itemData['addon_ids'] ?? []);
 
-            // Buat order
+            // Gunakan PricingService untuk kalkulasi
+            $pricing = $this->pricingService->calculateUnitPrice($menuItem, $portionId, $addonIds);
+            $lineTotal = $this->pricingService->calculateLineTotal($pricing['unit_price'], $quantity);
+            $subtotal += $lineTotal;
+
+            $orderItems[] = [
+                'menu_item_id' => $menuItem->id,
+                'menu_portion_id' => $portionId,
+                'spice_level_id' => isset($itemData['spice_level_id']) ? (int) $itemData['spice_level_id'] : null,
+                'quantity' => $quantity,
+                'unit_price' => $pricing['unit_price'],
+                'line_total' => $lineTotal,
+                'addons' => $pricing['addons_detail'],
+            ];
+        }
+
+        // Hitung diskon dari promo
+        $discount = 0;
+        $promoCode = $data['promo_code'] ?? null;
+        if ($promoCode) {
+            $promoResult = $this->promoService->validateAndCalculate($promoCode, $subtotal);
+            if ($promoResult['valid']) {
+                $discount = $promoResult['discount'];
+            }
+        }
+
+        // Hitung ringkasan biaya via PricingService
+        $summary = $this->pricingService->calculateOrderSummary($subtotal, $discount);
+
+        $this->reserveStock($orderItems);
+
+        try {
             $order = Order::create([
-                'order_number' => $orderNumber,
-                'table_id' => $table->id,
+                'order_number' => $this->generateOrderNumber($summary['total']),
+                'table_id' => $table?->id,
+                'customer_name' => $data['customer_name'] ?? null,
                 'notes' => $data['notes'] ?? null,
                 'subtotal' => $summary['subtotal'],
                 'service_fee' => $summary['service_fee'],
@@ -119,17 +119,11 @@ class OrderService
                 'discount' => $summary['discount'],
                 'total' => $summary['total'],
                 'promo_code' => $promoCode,
-                'delivery_type' => $data['delivery_type'] ?? 'dine_in',
+                'delivery_type' => $deliveryType,
                 'payment_status' => 'pending',
                 'preparation_status' => 'received',
                 'idempotency_key' => $data['idempotency_key'] ?? null,
             ]);
-
-            // Kurangi stok dalam transaksi yang sama (aman dari race).
-            foreach ($orderItems as $orderItem) {
-                MenuItem::where('id', $orderItem['menu_item_id'])
-                    ->decrement('stock', $orderItem['quantity']);
-            }
 
             // Buat order items dan addons
             foreach ($orderItems as $itemData) {
@@ -142,9 +136,49 @@ class OrderService
                     $orderItem->addons()->create($addon);
                 }
             }
+        } catch (\Throwable $e) {
+            $this->releaseStock($orderItems);
+            throw $e;
+        }
 
-            return $order;
-        });
+        return $order;
+    }
+
+    /**
+     * Potong stok secara atomik per menu: update hanya berhasil bila stok masih
+     * cukup, sehingga dua pesanan bersamaan tidak bisa oversell. MongoDB lokal
+     * (standalone) tidak mendukung transaksi, jadi bila satu menu gagal, stok
+     * menu yang sudah terpotong dikembalikan.
+     *
+     * @throws ValidationException
+     */
+    private function reserveStock(array $orderItems): void
+    {
+        $reserved = [];
+
+        foreach ($orderItems as $orderItem) {
+            $updated = MenuItem::where('id', $orderItem['menu_item_id'])
+                ->where('stock', '>=', $orderItem['quantity'])
+                ->decrement('stock', $orderItem['quantity']);
+
+            if (!$updated) {
+                $this->releaseStock($reserved);
+                $menuItem = MenuItem::find($orderItem['menu_item_id']);
+
+                throw ValidationException::withMessages([
+                    'items' => "Stok \"{$menuItem?->name}\" tidak cukup (sisa {$menuItem?->stock}).",
+                ]);
+            }
+
+            $reserved[] = $orderItem;
+        }
+    }
+
+    private function releaseStock(array $orderItems): void
+    {
+        foreach ($orderItems as $orderItem) {
+            MenuItem::where('id', $orderItem['menu_item_id'])->increment('stock', $orderItem['quantity']);
+        }
     }
 
     /**
@@ -180,21 +214,27 @@ class OrderService
             return $order;
         }
 
-        return DB::transaction(function () use ($order) {
-            $order->loadMissing('items');
+        // Klaim pembatalan secara atomik dulu agar stok tidak dikembalikan dua kali
+        // bila ada dua request cancel bersamaan.
+        $claimed = Order::where('id', $order->id)
+            ->whereNotIn('payment_status', ['paid', 'cancelled'])
+            ->update(['payment_status' => 'cancelled']);
 
-            foreach ($order->items as $item) {
-                MenuItem::where('id', $item->menu_item_id)->increment('stock', $item->quantity);
-            }
-
-            $order->update(['payment_status' => 'cancelled']);
-
-            Payment::where('order_id', $order->id)
-                ->whereIn('status', ['pending', 'failed', 'expired'])
-                ->update(['status' => 'cancelled']);
-
+        if (!$claimed) {
             return $order->fresh();
-        });
+        }
+
+        $order->loadMissing('items');
+
+        foreach ($order->items as $item) {
+            MenuItem::where('id', $item->menu_item_id)->increment('stock', $item->quantity);
+        }
+
+        Payment::where('order_id', $order->id)
+            ->whereIn('status', ['pending', 'failed', 'expired'])
+            ->update(['status' => 'cancelled']);
+
+        return $order->fresh();
     }
 
     /**
@@ -244,6 +284,7 @@ class OrderService
                 'floor' => $order->table->floor,
             ] : null,
             'delivery_type' => $order->delivery_type,
+            'customer_name' => $order->customer_name,
             'notes' => $order->notes,
             'items' => $order->items->map(fn($item) => [
                 'menu_item' => [

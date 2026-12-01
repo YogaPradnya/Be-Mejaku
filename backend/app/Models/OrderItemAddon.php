@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use App\Models\Concerns\HasIncrementingId;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use MongoDB\Laravel\Eloquent\Model;
 
 class OrderItemAddon extends Model
 {
+    use HasIncrementingId;
+
     protected $fillable = [
         'order_item_id',
         'menu_addon_id',
@@ -15,6 +18,8 @@ class OrderItemAddon extends Model
     ];
 
     protected $casts = [
+        'order_item_id' => 'integer',
+        'menu_addon_id' => 'integer',
         'addon_price' => 'integer',
     ];
 
