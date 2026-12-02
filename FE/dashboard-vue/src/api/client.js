@@ -68,6 +68,10 @@ async function request(path, options = {}) {
     if (err.code === 'NO_ACTIVE_SHIFT' && typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('mejaku:need-shift'));
     }
+    // Karyawan belum memegang shift: App.vue mengalihkan ke halaman Buka Shift.
+    if (err.code === 'SHIFT_REQUIRED' && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('mejaku:shift-required'));
+    }
     throw err;
   }
   return data;
@@ -118,8 +122,8 @@ export const api = {
     request(`/admin/orders/${encodeURIComponent(orderNumber)}/preparation`, { method: 'PATCH', body: { preparation_status } }),
   updatePayment: (orderNumber, payment_status) =>
     request(`/admin/orders/${encodeURIComponent(orderNumber)}/payment`, { method: 'PATCH', body: { payment_status } }),
-  cancelOrder: (orderNumber) =>
-    request(`/admin/orders/${encodeURIComponent(orderNumber)}/cancel`, { method: 'POST' }),
+  cancelOrder: (orderNumber, reason) =>
+    request(`/admin/orders/${encodeURIComponent(orderNumber)}/cancel`, { method: 'POST', body: reason ? { reason } : undefined }),
   getStats: (params = {}) => request('/admin/stats' + query(params)),
 
   // ---- Menu ----
@@ -200,6 +204,8 @@ export const api = {
   closeShift: (payload) => request('/admin/shifts/close', { method: 'POST', body: payload }),
   listShifts: (params = {}) => request('/admin/shifts' + query(params)),
   getShift: (id) => request(`/admin/shifts/${id}`),
+  addCashMovement: (payload) => request('/admin/shifts/cash-movements', { method: 'POST', body: payload }),
+  employeeReport: (params = {}) => request('/admin/employee-report' + query(params)),
 
   // ---- Laporan keuangan ----
   dailyReport: (date) => request('/admin/reports/daily' + query({ date })),

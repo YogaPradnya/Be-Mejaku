@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Models\Order;
 use App\Models\MenuItem;
 use App\Models\Payment;
+use App\Models\Shift;
 use App\Models\Table;
+use App\Models\User;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -111,6 +113,7 @@ class OrderService
             $order = Order::create([
                 'order_number' => $this->generateOrderNumber($summary['total']),
                 'table_id' => $table?->id,
+                'shift_id' => Shift::current()?->id,
                 'customer_name' => $data['customer_name'] ?? null,
                 'notes' => $data['notes'] ?? null,
                 'subtotal' => $summary['subtotal'],
@@ -202,7 +205,7 @@ class OrderService
      *
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function cancelOrder(Order $order): Order
+    public function cancelOrder(Order $order, ?User $by = null, ?string $reason = null): Order
     {
         if ($order->payment_status === 'paid') {
             throw ValidationException::withMessages([
@@ -218,7 +221,13 @@ class OrderService
         // bila ada dua request cancel bersamaan.
         $claimed = Order::where('id', $order->id)
             ->whereNotIn('payment_status', ['paid', 'cancelled'])
-            ->update(['payment_status' => 'cancelled']);
+            ->update([
+                'payment_status' => 'cancelled',
+                'cancelled_at' => now(),
+                'cancelled_by' => $by?->id,
+                'cancelled_by_name' => $by?->name,
+                'cancel_reason' => $reason,
+            ]);
 
         if (!$claimed) {
             return $order->fresh();
@@ -285,6 +294,8 @@ class OrderService
             ] : null,
             'delivery_type' => $order->delivery_type,
             'customer_name' => $order->customer_name,
+            'shift_id' => $order->shift_id,
+            'carried_over_from' => $order->carried_over_from,
             'notes' => $order->notes,
             'items' => $order->items->map(fn($item) => [
                 'menu_item' => [

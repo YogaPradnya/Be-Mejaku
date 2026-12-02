@@ -164,6 +164,7 @@ import { PREP_LABEL, adaptApiOrder, toReceiptOrder } from '../utils/orders.js';
 import { session, refreshApi } from '../store/session.js';
 import { api } from '../api/client.js';
 import { notify, notifySuccess } from '../store/alert.js';
+import { confirmDialog } from '../store/confirm.js';
 import QrisModal from '../components/QrisModal.vue';
 
 const emit = defineEmits(['receipt']);
@@ -208,7 +209,17 @@ const pending = computed(() => allRows.value.filter((o) => o.payStatus === 'pend
 const paid = computed(() => allRows.value.filter((o) => o.payStatus === 'paid'));
 
 async function markPaid(ord) {
-  if (!window.confirm(`Tandai pesanan ${ord.id} sebagai LUNAS (kasir)?`)) return;
+  const ok = await confirmDialog({
+    title: 'Tandai pesanan lunas?',
+    message: 'Pembayaran dicatat sebagai TUNAI di laci kasir dan masuk ke shift Anda.',
+    details: [
+      { label: 'Pesanan', value: ord.id },
+      { label: 'Tempat', value: ord.place },
+      { label: 'Total', value: 'Rp ' + Number(ord.total || 0).toLocaleString('id-ID') }
+    ],
+    confirmText: 'Ya, Tandai Lunas'
+  });
+  if (!ok) return;
   try {
     await api.updatePayment(ord.id, 'paid');
     await refreshApi();

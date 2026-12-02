@@ -133,6 +133,7 @@ import { rupiah } from '../utils/format.js';
 import { api } from '../api/client.js';
 import { refreshApi } from '../store/session.js';
 import { notify, notifySuccess } from '../store/alert.js';
+import { confirmDialog } from '../store/confirm.js';
 import { ensureSnapLoaded, payWithSnapToken } from '../utils/midtrans.js';
 
 const props = defineProps({
@@ -234,6 +235,18 @@ async function payWithSnap() {
 
 async function confirmCash() {
   if (!(cashReceived.value >= (props.orderTotal || 0))) return;
+  const ok = await confirmDialog({
+    title: 'Simpan pembayaran tunai?',
+    message: 'Pastikan uang sudah diterima dan kembalian sudah diberikan ke pelanggan.',
+    details: [
+      { label: 'Pesanan', value: props.orderNumber },
+      { label: 'Total', value: rupiah(props.orderTotal) },
+      { label: 'Uang diterima', value: rupiah(cashReceived.value) },
+      { label: 'Kembalian', value: rupiah(cashChange.value) }
+    ],
+    confirmText: 'Ya, Lunas'
+  });
+  if (!ok) return;
   busy.value = true;
   try {
     await api.updatePayment(props.orderNumber, 'paid');

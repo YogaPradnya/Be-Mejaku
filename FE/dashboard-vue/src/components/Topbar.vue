@@ -32,6 +32,14 @@
       </button>
 
       <button
+        v-if="session.shift && (hasOwnShift() || isAdmin())"
+        type="button"
+        class="btn btn-secondary btn-sm"
+        title="Catat kas masuk/keluar laci"
+        @click="session.shiftModal = 'cash'"
+      >Kas</button>
+
+      <button
         type="button"
         class="btn-store-toggle"
         :class="session.storeOpen ? 'open' : 'closed'"
@@ -50,10 +58,11 @@
 <script setup>
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { session, logout } from '../store/session.js';
+import { session, logout, hasOwnShift, isAdmin } from '../store/session.js';
 import { api } from '../api/client.js';
 import { rupiah } from '../utils/orders.js';
 import { notify, notifySuccess } from '../store/alert.js';
+import { confirmDialog } from '../store/confirm.js';
 
 defineProps({ title: { type: String, default: 'Ringkasan' } });
 const router = useRouter();
@@ -69,6 +78,16 @@ async function toggleStore() {
     router.push({ path: '/login', query: { redirect: window.location.hash.replace(/^#/, '') || '/overview' } });
     return;
   }
+  const closing = session.storeOpen;
+  const ok = await confirmDialog({
+    title: closing ? 'Tutup toko?' : 'Buka toko?',
+    message: closing
+      ? 'Pelanggan tidak bisa memesan dari QR meja sampai toko dibuka kembali.'
+      : 'Pelanggan bisa kembali memesan dari QR meja.',
+    confirmText: closing ? 'Ya, Tutup Toko' : 'Ya, Buka Toko',
+    danger: closing
+  });
+  if (!ok) return;
   try {
     const res = await api.setStoreStatus(!session.storeOpen);
     session.storeOpen = !!res.data.is_open;
@@ -80,9 +99,18 @@ async function toggleStore() {
 
 async function authAction() {
   if (session.loggedIn) {
-    if (!window.confirm('Keluar dari dashboard?')) return;
+    const ok = await confirmDialog({
+      title: 'Keluar dari dashboard?',
+      message: session.shift && hasOwnShift()
+        ? 'Shift Anda masih aktif dan TIDAK ikut ditutup. Tutup shift dulu bila pekerjaan Anda sudah selesai.'
+        : 'Anda akan keluar dan kembali ke halaman login.',
+      confirmText: 'Ya, Keluar',
+      danger: true
+    });
+    if (!ok) return;
     await logout();
-    notify('Anda telah keluar.');
+    router.replace('/login');
+    notifySuccess('Anda telah keluar.');
   } else {
     router.push({ path: '/login', query: { redirect: window.location.hash.replace(/^#/, '') || '/overview' } });
   }

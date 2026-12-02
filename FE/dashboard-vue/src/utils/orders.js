@@ -18,8 +18,8 @@ export const PAY_LABEL = {
   cancelled: 'Dibatalkan'
 };
 
+// "Diterima → Disiapkan" tidak ada tombolnya: pesanan otomatis disiapkan begitu lunas.
 export const PREP_NEXT = {
-  received: { to: 'preparing', label: 'Mulai Siapkan' },
   preparing: { to: 'ready', label: 'Siap Disajikan' },
   ready: { to: 'completed', label: 'Selesaikan' }
 };
@@ -57,6 +57,7 @@ export function adaptApiOrder(o) {
     customerName: o.customer_name || '',
     notes: o.notes || '',
     isTakeAway,
+    carriedOver: !!o.carried_over_from,
     place: isTakeAway ? placeLabel(o) : `Meja ${table.code || '-'}`,
     tableCode: isTakeAway ? 'TAKE AWAY' : table.code || '-',
     tableFloor: isTakeAway ? '' : table.floor || '',

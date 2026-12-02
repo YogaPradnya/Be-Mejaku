@@ -17,7 +17,7 @@
         Bulan
         <input v-model="month" type="month" class="form-input" :max="today.slice(0, 7)">
       </label>
-      <div class="font-caption" style="color: #71717a; flex: 1;">
+      <div class="caption" style="flex: 1;">
         {{ tab === 'daily'
           ? 'Gabungan semua shift + transaksi di luar shift pada tanggal ini (berdasarkan waktu lunas).'
           : 'Rangkuman seluruh laporan harian dalam satu bulan.' }}
@@ -28,141 +28,204 @@
       </button>
     </div>
 
-    <div v-if="loading && !report" class="card" style="color: #71717a;">Memuat laporan…</div>
+    <div v-if="loading && !report" class="card caption">Memuat laporan…</div>
 
     <template v-else-if="report">
+      <!-- KPI -->
       <div class="metrics-grid" style="margin-top: var(--spacing-lg);">
         <div class="color-block-lime metric-panel">
-          <div class="metric-header"><span class="metric-label">Total Pendapatan</span></div>
+          <div class="metric-header"><span class="metric-label">Total Diterima</span></div>
           <div class="metric-value">{{ rupiah(s.total_sales) }}</div>
-          <div class="metric-footer"><span>{{ s.transaction_count }} transaksi lunas</span></div>
+          <div class="metric-footer"><span>{{ s.transaction_count }} transaksi · rata-rata {{ rupiah(s.average_transaction) }}</span></div>
         </div>
         <div class="color-block-lilac metric-panel">
-          <div class="metric-header"><span class="metric-label">{{ tab === 'daily' ? 'Rata-rata / Transaksi' : 'Rata-rata / Hari Aktif' }}</span></div>
-          <div class="metric-value">{{ rupiah(tab === 'daily' ? s.average_transaction : s.average_per_day) }}</div>
-          <div class="metric-footer">
-            <span v-if="tab === 'daily'">{{ report.shifts.length }} shift tercatat</span>
-            <span v-else>{{ s.active_days }} hari berjualan</span>
-          </div>
+          <div class="metric-header"><span class="metric-label">Penjualan Bersih</span></div>
+          <div class="metric-value">{{ rupiah(s.net_sales) }}</div>
+          <div class="metric-footer"><span>{{ s.items_sold }} item terjual</span></div>
         </div>
         <div class="color-block-mint metric-panel">
-          <div class="metric-header"><span class="metric-label">Tunai / Non-Tunai</span></div>
-          <div class="metric-value" style="font-size: 22px;">{{ rupiah(s.cash_sales) }}</div>
-          <div class="metric-footer"><span>Non-tunai {{ rupiah(s.non_cash_sales) }}</span></div>
+          <div class="metric-header"><span class="metric-label">Kas Seharusnya di Laci</span></div>
+          <div class="metric-value">{{ rupiah(drawer.totals.expected_cash) }}</div>
+          <div class="metric-footer"><span>{{ drawer.totals.shift_count }} shift · {{ drawer.totals.open_shift_count }} masih aktif</span></div>
         </div>
         <div class="color-block-coral metric-panel">
-          <div class="metric-header"><span class="metric-label">Diskon / Layanan / Pajak</span></div>
-          <div class="metric-value" style="font-size: 22px;">{{ rupiah(s.discount) }}</div>
-          <div class="metric-footer"><span>Layanan {{ rupiah(s.service_fee) }} · Pajak {{ rupiah(s.tax) }}</span></div>
+          <div class="metric-header"><span class="metric-label">Selisih Kas</span></div>
+          <div class="metric-value">{{ signed(drawer.totals.cash_difference) }}</div>
+          <div class="metric-footer"><span>{{ drawer.totals.shifts_with_difference }} shift ada selisih</span></div>
         </div>
       </div>
 
-      <!-- Harian: per shift -->
-      <div v-if="tab === 'daily'" class="card" style="margin-top: var(--spacing-lg);">
-        <h2 class="card-title">Penjualan per Shift</h2>
+      <!-- Ringkasan penjualan & rekonsiliasi kas -->
+      <div class="two-col">
+        <div class="card">
+          <h2 class="card-title">Ringkasan Penjualan</h2>
+          <table class="table compact">
+            <tbody>
+              <tr><td>Penjualan kotor (subtotal menu)</td><td class="num">{{ rupiah(s.gross_sales) }}</td></tr>
+              <tr><td>− Diskon promo</td><td class="num minus">{{ rupiah(s.discount) }}</td></tr>
+              <tr class="total-row"><td>Penjualan bersih</td><td class="num">{{ rupiah(s.net_sales) }}</td></tr>
+              <tr><td>+ Biaya layanan</td><td class="num">{{ rupiah(s.service_fee) }}</td></tr>
+              <tr><td>+ Pajak</td><td class="num">{{ rupiah(s.tax) }}</td></tr>
+              <tr class="total-row"><td>Total diterima</td><td class="num">{{ rupiah(s.total_sales) }}</td></tr>
+              <tr><td>Tunai</td><td class="num">{{ rupiah(s.cash_sales) }}</td></tr>
+              <tr><td>Non-tunai (QRIS/VA/e-wallet)</td><td class="num">{{ rupiah(s.non_cash_sales) }}</td></tr>
+              <tr><td>Pesanan dibatalkan</td><td class="num">{{ s.cancelled_count }}× · {{ rupiah(s.cancelled_amount) }}</td></tr>
+              <tr><td>Pesanan belum dibayar</td><td class="num">{{ s.unpaid_count }}× · {{ rupiah(s.unpaid_amount) }}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2 class="card-title">Rekonsiliasi Kas (Laci)</h2>
+          <table class="table compact">
+            <tbody>
+              <tr><td>Modal awal semua shift</td><td class="num">{{ rupiah(drawer.totals.opening_cash) }}</td></tr>
+              <tr><td>+ Penjualan tunai</td><td class="num">{{ rupiah(drawer.totals.cash_sales) }}</td></tr>
+              <tr><td>+ Kas masuk</td><td class="num">{{ rupiah(drawer.totals.cash_in) }}</td></tr>
+              <tr><td>− Kas keluar</td><td class="num minus">{{ rupiah(drawer.totals.cash_out) }}</td></tr>
+              <tr class="total-row"><td>= Kas seharusnya</td><td class="num">{{ rupiah(drawer.totals.expected_cash) }}</td></tr>
+              <tr><td>Uang fisik (shift sudah ditutup)</td><td class="num">{{ rupiah(drawer.totals.closing_cash) }}</td></tr>
+              <tr class="total-row">
+                <td>Selisih kas</td>
+                <td class="num"><span class="badge" :class="drawer.totals.cash_difference === 0 ? 'badge-success' : 'badge-danger'">{{ signed(drawer.totals.cash_difference) }}</span></td>
+              </tr>
+              <tr v-if="drawer.outside_shift.transaction_count">
+                <td>Transaksi di luar shift</td>
+                <td class="num">{{ drawer.outside_shift.transaction_count }}× · {{ rupiah(drawer.outside_shift.total_sales) }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p v-if="drawer.totals.open_shift_count" class="caption" style="margin: 8px 0 0;">
+            Shift yang masih aktif belum punya uang fisik, jadi selisihnya belum dihitung.
+          </p>
+        </div>
+      </div>
+
+      <!-- Per shift -->
+      <div class="card" style="margin-top: var(--spacing-lg);">
+        <h2 class="card-title">Rekonsiliasi per Shift</h2>
         <div class="table-wrapper">
           <table class="table">
             <thead>
               <tr>
                 <th>Shift</th>
                 <th>Karyawan</th>
-                <th>Jam</th>
-                <th class="num">Transaksi</th>
+                <th>Waktu</th>
+                <th class="num">Trx</th>
                 <th class="num">Penjualan</th>
+                <th class="num">Modal</th>
                 <th class="num">Tunai</th>
-                <th class="num">Modal Awal</th>
-                <th class="num">Uang Fisik</th>
-                <th class="num">Selisih Kas</th>
+                <th class="num">Kas +/−</th>
+                <th class="num">Seharusnya</th>
+                <th class="num">Fisik</th>
+                <th class="num">Selisih</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-if="report.shifts.length === 0">
-                <td colspan="9" class="empty">Belum ada shift maupun transaksi pada tanggal ini.</td>
+              <tr v-if="drawer.shifts.length === 0">
+                <td colspan="11" class="empty">Belum ada shift pada periode ini.</td>
               </tr>
-              <tr v-for="row in report.shifts" :key="row.label">
-                <td><strong>{{ row.label }}</strong></td>
-                <td>{{ row.user_name || '-' }}</td>
-                <td class="font-mono" style="font-size: 12px;">
-                  <template v-if="row.opened_at">
-                    {{ time(row.opened_at) }} – {{ row.closed_at ? time(row.closed_at) : '' }}
-                    <span v-if="row.status === 'open'" class="badge badge-success">Aktif</span>
-                  </template>
-                  <span v-else class="font-caption">Pembayaran saat tidak ada shift</span>
-                </td>
-                <td class="num">{{ row.transaction_count }}</td>
-                <td class="num"><strong>{{ rupiah(row.total_sales) }}</strong></td>
-                <td class="num">{{ rupiah(row.cash_sales) }}</td>
-                <td class="num">{{ row.opening_cash === null ? '-' : rupiah(row.opening_cash) }}</td>
-                <td class="num">{{ row.closing_cash === null ? '-' : rupiah(row.closing_cash) }}</td>
-                <td class="num">
-                  <span v-if="row.cash_difference === null">-</span>
-                  <span v-else class="badge" :class="row.cash_difference === 0 ? 'badge-success' : 'badge-danger'">
-                    {{ row.cash_difference > 0 ? '+' : '' }}{{ rupiah(row.cash_difference) }}
-                  </span>
-                </td>
-              </tr>
+              <template v-for="row in drawer.shifts" :key="row.id">
+                <tr>
+                  <td><strong>#{{ row.id }}</strong> <span v-if="row.status === 'open'" class="badge badge-success">Aktif</span></td>
+                  <td>{{ row.user.name }}</td>
+                  <td class="font-mono small">{{ dateTime(row.opened_at) }} – {{ row.closed_at ? time(row.closed_at) : '…' }}</td>
+                  <td class="num">{{ row.transaction_count }}</td>
+                  <td class="num"><strong>{{ rupiah(row.total_sales) }}</strong></td>
+                  <td class="num">{{ rupiah(row.opening_cash) }}</td>
+                  <td class="num">{{ rupiah(row.cash_sales) }}</td>
+                  <td class="num">+{{ rupiah(row.cash_in) }} / −{{ rupiah(row.cash_out) }}</td>
+                  <td class="num">{{ rupiah(row.expected_cash) }}</td>
+                  <td class="num">{{ row.closing_cash === null ? '-' : rupiah(row.closing_cash) }}</td>
+                  <td class="num">
+                    <span v-if="row.cash_difference === null">-</span>
+                    <span v-else class="badge" :class="row.cash_difference === 0 ? 'badge-success' : 'badge-danger'">{{ signed(row.cash_difference) }}</span>
+                  </td>
+                </tr>
+                <tr v-if="row.difference_reason || (row.closed_by_name && row.closed_by_name !== row.user.name)" class="reason-row">
+                  <td colspan="11">
+                    <span v-if="row.difference_reason">Alasan selisih: {{ row.difference_reason }}</span>
+                    <span v-if="row.closed_by_name && row.closed_by_name !== row.user.name"> · ditutup paksa oleh {{ row.closed_by_name }}</span>
+                  </td>
+                </tr>
+              </template>
             </tbody>
-            <tfoot v-if="report.shifts.length">
-              <tr>
-                <td colspan="3"><strong>Total Harian</strong></td>
-                <td class="num"><strong>{{ s.transaction_count }}</strong></td>
-                <td class="num"><strong>{{ rupiah(s.total_sales) }}</strong></td>
-                <td class="num"><strong>{{ rupiah(s.cash_sales) }}</strong></td>
-                <td colspan="3"></td>
-              </tr>
-            </tfoot>
           </table>
         </div>
       </div>
 
-      <!-- Bulanan: per hari -->
-      <div v-else class="card" style="margin-top: var(--spacing-lg);">
+      <!-- Bulanan: rekap per hari -->
+      <div v-if="tab === 'monthly'" class="card" style="margin-top: var(--spacing-lg);">
         <h2 class="card-title">Rekap Harian</h2>
-        <p class="font-caption" style="color: #71717a;">Klik tanggal untuk membuka laporan harian.</p>
+        <p class="caption">Klik tanggal untuk membuka laporan harian.</p>
         <div class="table-wrapper">
           <table class="table">
             <thead>
               <tr>
                 <th>Tanggal</th>
                 <th class="num">Shift</th>
-                <th class="num">Transaksi</th>
-                <th class="num">Pendapatan</th>
+                <th class="num">Trx</th>
+                <th class="num">Kotor</th>
+                <th class="num">Diskon</th>
+                <th class="num">Diterima</th>
+                <th class="num">Tunai</th>
+                <th class="num">Non-Tunai</th>
+                <th class="num">Modal</th>
+                <th class="num">Selisih</th>
               </tr>
             </thead>
             <tbody>
-              <tr
-                v-for="d in report.days"
-                :key="d.date"
-                class="day-row"
-                :class="{ empty: d.transaction_count === 0 }"
-                @click="openDay(d.date)"
-              >
+              <tr v-for="d in report.days" :key="d.date" class="day-row" :class="{ empty: d.transaction_count === 0 && d.shift_count === 0 }" @click="openDay(d.date)">
                 <td>{{ dayLabel(d.date) }}</td>
                 <td class="num">{{ d.shift_count }}</td>
                 <td class="num">{{ d.transaction_count }}</td>
+                <td class="num">{{ rupiah(d.gross_sales) }}</td>
+                <td class="num">{{ rupiah(d.discount) }}</td>
                 <td class="num"><strong>{{ rupiah(d.total_sales) }}</strong></td>
+                <td class="num">{{ rupiah(d.cash_sales) }}</td>
+                <td class="num">{{ rupiah(d.non_cash_sales) }}</td>
+                <td class="num">{{ rupiah(d.opening_cash) }}</td>
+                <td class="num">{{ signed(d.cash_difference) }}</td>
               </tr>
             </tbody>
             <tfoot>
               <tr>
                 <td><strong>Total Bulan</strong></td>
-                <td></td>
-                <td class="num"><strong>{{ s.transaction_count }}</strong></td>
+                <td class="num">{{ drawer.totals.shift_count }}</td>
+                <td class="num">{{ s.transaction_count }}</td>
+                <td class="num">{{ rupiah(s.gross_sales) }}</td>
+                <td class="num">{{ rupiah(s.discount) }}</td>
                 <td class="num"><strong>{{ rupiah(s.total_sales) }}</strong></td>
+                <td class="num">{{ rupiah(s.cash_sales) }}</td>
+                <td class="num">{{ rupiah(s.non_cash_sales) }}</td>
+                <td class="num">{{ rupiah(drawer.totals.opening_cash) }}</td>
+                <td class="num">{{ signed(drawer.totals.cash_difference) }}</td>
               </tr>
             </tfoot>
           </table>
         </div>
       </div>
 
+      <!-- Rincian -->
       <div class="report-grid">
         <div class="card">
+          <h2 class="card-title">Per Karyawan</h2>
+          <table class="table compact">
+            <tbody>
+              <tr v-if="drawer.by_employee.length === 0"><td class="empty">Belum ada data.</td></tr>
+              <tr v-for="e in drawer.by_employee" :key="e.user_id">
+                <td>{{ e.user_name }}<div class="caption">{{ e.shift_count }} shift · {{ e.transaction_count }} trx · selisih {{ signed(e.cash_difference) }}</div></td>
+                <td class="num">{{ rupiah(e.total_sales) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
           <h2 class="card-title">Per Metode Bayar</h2>
-          <table class="table">
+          <table class="table compact">
             <tbody>
               <tr v-if="report.by_method.length === 0"><td class="empty">Belum ada data.</td></tr>
               <tr v-for="m in report.by_method" :key="m.method">
-                <td>{{ m.label }} <span class="font-caption">({{ m.count }}x)</span></td>
+                <td>{{ m.label }} <span class="caption">({{ m.count }}×)</span></td>
                 <td class="num">{{ rupiah(m.amount) }}</td>
               </tr>
             </tbody>
@@ -170,24 +233,78 @@
         </div>
         <div class="card">
           <h2 class="card-title">Dine In vs Take Away</h2>
-          <table class="table">
+          <table class="table compact">
             <tbody>
               <tr v-if="report.by_delivery_type.length === 0"><td class="empty">Belum ada data.</td></tr>
               <tr v-for="d in report.by_delivery_type" :key="d.type">
-                <td>{{ d.label }} <span class="font-caption">({{ d.count }}x)</span></td>
+                <td>{{ d.label }} <span class="caption">({{ d.count }}×)</span></td>
                 <td class="num">{{ rupiah(d.amount) }}</td>
               </tr>
             </tbody>
           </table>
         </div>
         <div class="card">
+          <h2 class="card-title">Per Kategori Menu</h2>
+          <table class="table compact">
+            <tbody>
+              <tr v-if="report.by_category.length === 0"><td class="empty">Belum ada data.</td></tr>
+              <tr v-for="c in report.by_category" :key="c.category">
+                <td>{{ c.label }} <span class="caption">({{ c.qty }} item)</span></td>
+                <td class="num">{{ rupiah(c.amount) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2 class="card-title">Per Jam</h2>
+          <table class="table compact">
+            <tbody>
+              <tr v-if="report.by_hour.length === 0"><td class="empty">Belum ada data.</td></tr>
+              <tr v-for="h in report.by_hour" :key="h.hour">
+                <td>{{ h.label }} <span class="caption">({{ h.count }}×)</span></td>
+                <td class="num">{{ rupiah(h.amount) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
           <h2 class="card-title">Menu Terlaris</h2>
-          <table class="table">
+          <table class="table compact">
             <tbody>
               <tr v-if="report.top_items.length === 0"><td class="empty">Belum ada data.</td></tr>
               <tr v-for="(t, i) in report.top_items" :key="t.menu_item_id">
                 <td>{{ i + 1 }}. {{ t.name }}</td>
                 <td class="num">{{ t.qty }} porsi</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h2 class="card-title">Kas Masuk / Keluar</h2>
+          <table class="table compact">
+            <tbody>
+              <tr v-if="drawer.cash_movements.length === 0"><td class="empty">Tidak ada kas masuk/keluar.</td></tr>
+              <tr v-for="(m, i) in drawer.cash_movements" :key="i">
+                <td>{{ m.reason }}<div class="caption">{{ dateTime(m.created_at) }} · Shift #{{ m.shift_id }} · {{ m.user_name }}</div></td>
+                <td class="num" :class="{ minus: m.type === 'out' }">{{ m.type === 'out' ? '−' : '+' }}{{ rupiah(m.amount) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2 class="card-title">Pembatalan</h2>
+          <table class="table compact">
+            <tbody>
+              <tr v-if="report.cancellations.length === 0"><td class="empty">Tidak ada pesanan dibatalkan.</td></tr>
+              <tr v-for="c in report.cancellations" :key="c.order_number">
+                <td>
+                  <span class="font-mono">{{ c.order_number }}</span> · {{ c.place }}
+                  <div class="caption">{{ dateTime(c.cancelled_at) }} · oleh {{ c.cancelled_by || '-' }} · {{ c.reason || 'tanpa alasan' }}</div>
+                </td>
+                <td class="num">{{ rupiah(c.total) }}</td>
               </tr>
             </tbody>
           </table>
@@ -218,6 +335,7 @@ const loading = ref(false);
 const exporting = ref(false);
 
 const s = computed(() => report.value?.summary || {});
+const drawer = computed(() => report.value?.cash_drawer || { totals: {}, shifts: [], outside_shift: {}, cash_movements: [], by_employee: [] });
 
 async function load() {
   if (!session.loggedIn) return;
@@ -256,8 +374,17 @@ async function exportExcel() {
   }
 }
 
+function signed(v) {
+  const n = Number(v || 0);
+  return `${n > 0 ? '+' : ''}${rupiah(n)}`;
+}
+
 function time(iso) {
-  return new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+  return iso ? new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
+}
+
+function dateTime(iso) {
+  return iso ? new Date(iso).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
 }
 
 function dayLabel(d) {
@@ -280,22 +407,51 @@ function dayLabel(d) {
   margin: 0;
 }
 
-.report-grid {
+.caption {
+  font-size: 12px;
+  color: #71717a;
+}
+
+.two-col {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
   gap: var(--spacing-lg);
   margin-top: var(--spacing-lg);
 }
 
-.report-grid .table {
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--spacing-lg);
+  margin-top: var(--spacing-lg);
+}
+
+.table.compact {
   /* .table global punya min-width 660px; kartu rincian lebih sempit. */
   min-width: 0;
+}
+
+.table.compact td {
+  padding: 8px 10px;
+}
+
+.total-row td {
+  font-weight: 600;
+  background: var(--color-surface-soft);
 }
 
 .num {
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.minus {
+  color: var(--color-semantic-danger);
+}
+
+.small {
+  font-size: 12px;
 }
 
 td.empty {
@@ -306,6 +462,14 @@ td.empty {
 
 tfoot td {
   background: var(--color-surface-soft);
+  font-weight: 600;
+}
+
+.reason-row td {
+  font-size: 12px;
+  color: #b91c1c;
+  padding-top: 0;
+  border-top: none;
 }
 
 .day-row {

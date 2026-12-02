@@ -112,6 +112,7 @@ import { rupiah } from '../utils/format.js';
 import { session } from '../store/session.js';
 import { api } from '../api/client.js';
 import { notify, notifySuccess } from '../store/alert.js';
+import { confirmDialog } from '../store/confirm.js';
 import MenuModal from '../components/MenuModal.vue';
 import { MENU_CATEGORIES, categoryName } from '../utils/categories.js';
 import ReviewModal from '../components/ReviewModal.vue';
@@ -211,7 +212,13 @@ async function toggle(prod) {
 }
 
 async function remove(prod) {
-  if (!window.confirm(`Nonaktifkan menu "${prod.name}"? (soft delete)`)) return;
+  const ok = await confirmDialog({
+    title: `Hapus menu "${prod.name}"?`,
+    message: 'Menu dinonaktifkan dan tidak tampil lagi ke pelanggan. Riwayat pesanan tetap aman.',
+    confirmText: 'Ya, Hapus Menu',
+    danger: true
+  });
+  if (!ok) return;
   try {
     await api.deleteMenu(prod.id);
     await fetchAll();

@@ -2,7 +2,7 @@
   <div v-if="mode" class="modal-backdrop active" @click.self="close">
     <div class="modal-card">
       <div class="modal-header">
-        <h3 class="modal-title">{{ mode === 'open' ? 'Buka Shift' : (isForceClose ? 'Tutup Paksa Shift' : 'Tutup Shift') }}</h3>
+        <h3 class="modal-title">{{ title }}</h3>
         <button class="modal-close-btn" @click="close">&times;</button>
       </div>
 
@@ -11,7 +11,7 @@
         <p v-if="session.shift" class="shift-warning">
           Masih ada shift aktif milik <strong>{{ session.shift.user.name }}</strong>. Shift itu harus ditutup dulu.
         </p>
-        <p v-else class="font-caption" style="color: #71717a; margin-top: 0;">
+        <p v-else class="font-caption hint">
           Penjualan mulai dihitung dari <strong>Rp 0</strong> atas nama <strong>{{ session.user?.name }}</strong>
           sampai shift ditutup.
         </p>
@@ -32,8 +32,38 @@
         </div>
       </form>
 
+      <!-- ===== KAS MASUK / KELUAR ===== -->
+      <form v-else-if="mode === 'cash' && shift" @submit.prevent="saveCash">
+        <p class="font-caption hint">
+          Catat uang yang keluar/masuk laci di luar penjualan agar kas seharusnya saat tutup shift tetap akurat.
+        </p>
+        <div class="tab-group" style="margin-bottom: 12px;">
+          <button type="button" class="tab-btn" :class="{ active: cashType === 'out' }" @click="cashType = 'out'">Kas Keluar</button>
+          <button type="button" class="tab-btn" :class="{ active: cashType === 'in' }" @click="cashType = 'in'">Kas Masuk</button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Jumlah (Rp)</label>
+          <input v-model.number="cashAmount" type="number" class="form-input" min="1" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Keterangan (wajib)</label>
+          <input
+            v-model="cashReason"
+            type="text"
+            class="form-input"
+            maxlength="255"
+            required
+            :placeholder="cashType === 'out' ? 'mis. Beli es batu / gas' : 'mis. Tambah uang kembalian'"
+          >
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" @click="close">Batal</button>
+          <button type="submit" class="btn btn-primary btn-sm" :disabled="busy">Simpan</button>
+        </div>
+      </form>
+
       <!-- ===== TUTUP SHIFT ===== -->
-      <form v-else-if="shift" @submit.prevent="closeShift">
+      <form v-else-if="mode === 'close' && shift" @submit.prevent="closeShift">
         <div class="shift-meta">
           <div><span class="font-caption">Karyawan</span><strong>{{ shift.user.name }}</strong></div>
           <div><span class="font-caption">Mulai</span><strong>{{ formatDateTime(shift.opened_at) }}</strong></div>
@@ -57,12 +87,12 @@
               <td>Total penjualan shift</td>
               <td class="num">{{ rupiah(shift.total_sales) }}</td>
             </tr>
-            <tr>
-              <td>Modal awal + penjualan tunai</td>
-              <td class="num">{{ rupiah(shift.opening_cash) }} + {{ rupiah(shift.cash_sales) }}</td>
-            </tr>
+            <tr><td>Modal awal</td><td class="num">{{ rupiah(shift.opening_cash) }}</td></tr>
+            <tr><td>+ Penjualan tunai</td><td class="num">{{ rupiah(shift.cash_sales) }}</td></tr>
+            <tr><td>+ Kas masuk</td><td class="num">{{ rupiah(shift.cash_in) }}</td></tr>
+            <tr><td>− Kas keluar</td><td class="num">{{ rupiah(shift.cash_out) }}</td></tr>
             <tr class="total-row">
-              <td>Uang tunai seharusnya di laci</td>
+              <td>= Uang tunai seharusnya di laci</td>
               <td class="num">{{ rupiah(shift.expected_cash) }}</td>
             </tr>
           </tbody>
@@ -72,17 +102,29 @@
           <label class="form-label">Uang fisik di laci saat ini (Rp)</label>
           <input v-model.number="closingCash" type="number" class="form-input" min="0" required :disabled="!canClose">
         </div>
-        <p v-if="closingCash !== '' && closingCash !== null" class="cash-diff" :class="diffClass">
+        <p v-if="hasClosingCash" class="cash-diff" :class="diffClass">
           Selisih kas: <strong>{{ diff > 0 ? '+' : '' }}{{ rupiah(diff) }}</strong>
           {{ diff === 0 ? '(pas)' : diff < 0 ? '(kurang)' : '(lebih)' }}
         </p>
+        <div v-if="hasClosingCash && diff !== 0" class="form-group">
+          <label class="form-label">Alasan selisih (wajib)</label>
+          <textarea
+            v-model="differenceReason"
+            class="form-textarea"
+            rows="2"
+            maxlength="500"
+            required
+            :disabled="!canClose"
+            placeholder="mis. Kembalian salah hitung ke pelanggan meja A12"
+          ></textarea>
+        </div>
         <div class="form-group">
           <label class="form-label">Catatan (opsional)</label>
-          <input v-model="note" type="text" class="form-input" maxlength="255" placeholder="mis. alasan selisih kas" :disabled="!canClose">
+          <input v-model="note" type="text" class="form-input" maxlength="255" :disabled="!canClose">
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary btn-sm" @click="close">Batal</button>
-          <button type="submit" class="btn btn-primary btn-sm" :disabled="busy || !canClose">Tutup Shift</button>
+          <button type="submit" class="btn btn-primary btn-sm" :disabled="busy || !canClose || needsReason">Tutup Shift</button>
         </div>
       </form>
     </div>
@@ -95,27 +137,44 @@ import { session, fetchShift, isAdmin } from '../store/session.js';
 import { api } from '../api/client.js';
 import { rupiah, formatDateTime } from '../utils/orders.js';
 import { notify, notifySuccess } from '../store/alert.js';
+import { confirmDialog } from '../store/confirm.js';
 
 const openingCash = ref(0);
 const closingCash = ref('');
+const differenceReason = ref('');
 const note = ref('');
+const cashType = ref('out');
+const cashAmount = ref('');
+const cashReason = ref('');
 const busy = ref(false);
 
 const mode = computed(() => session.shiftModal);
 const shift = computed(() => session.shift);
 const isForceClose = computed(() => shift.value && shift.value.user.id !== session.user?.id);
 const canClose = computed(() => shift.value && (!isForceClose.value || isAdmin()));
+const hasClosingCash = computed(() => closingCash.value !== '' && closingCash.value !== null);
 const diff = computed(() => Number(closingCash.value || 0) - Number(shift.value?.expected_cash || 0));
 const diffClass = computed(() => (diff.value === 0 ? 'ok' : diff.value < 0 ? 'minus' : 'plus'));
+const needsReason = computed(() => hasClosingCash.value && diff.value !== 0 && !differenceReason.value.trim());
+
+const title = computed(() => {
+  if (mode.value === 'open') return 'Buka Shift';
+  if (mode.value === 'cash') return 'Kas Masuk / Keluar';
+  return isForceClose.value ? 'Tutup Paksa Shift' : 'Tutup Shift';
+});
 
 watch(mode, async (m) => {
   if (!m) return;
   note.value = '';
   openingCash.value = 0;
   closingCash.value = '';
+  differenceReason.value = '';
+  cashType.value = 'out';
+  cashAmount.value = '';
+  cashReason.value = '';
   // Data penjualan terbaru sebelum ditampilkan.
   await fetchShift();
-  if (m === 'close' && !session.shift) {
+  if (m !== 'open' && !session.shift) {
     notify('Tidak ada shift yang sedang aktif.');
     close();
   }
@@ -130,7 +189,7 @@ async function openShift() {
   try {
     const res = await api.openShift({ opening_cash: Number(openingCash.value) || 0, note: note.value || null });
     session.shift = res.data;
-    notifySuccess(`Shift dimulai atas nama ${res.data.user.name}.`);
+    notifySuccess(res.message || `Shift dimulai atas nama ${res.data.user.name}.`);
     close();
   } catch (e) {
     notify(e.data?.message || e.message);
@@ -140,14 +199,53 @@ async function openShift() {
   }
 }
 
-async function closeShift() {
-  const label = diff.value === 0 ? 'pas' : `${diff.value > 0 ? 'lebih' : 'kurang'} ${rupiah(Math.abs(diff.value))}`;
-  if (!window.confirm(`Tutup shift ${shift.value.user.name}? Penjualan ${rupiah(shift.value.total_sales)}, kas ${label}.`)) return;
+async function saveCash() {
   busy.value = true;
   try {
-    const res = await api.closeShift({ closing_cash: Number(closingCash.value) || 0, note: note.value || null });
+    const res = await api.addCashMovement({
+      type: cashType.value,
+      amount: Number(cashAmount.value),
+      reason: cashReason.value.trim()
+    });
+    session.shift = res.data;
+    notifySuccess(res.message);
+    window.dispatchEvent(new CustomEvent('mejaku:shift-updated'));
+    close();
+  } catch (e) {
+    notify(e.data?.message || e.message);
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function closeShift() {
+  const label = diff.value === 0 ? 'Pas' : `${diff.value > 0 ? 'Lebih' : 'Kurang'} ${rupiah(Math.abs(diff.value))}`;
+  const details = [
+    { label: 'Karyawan', value: shift.value.user.name },
+    { label: 'Total penjualan', value: rupiah(shift.value.total_sales) },
+    { label: 'Kas seharusnya', value: rupiah(shift.value.expected_cash) },
+    { label: 'Uang fisik', value: rupiah(Number(closingCash.value) || 0) },
+    { label: 'Selisih kas', value: label }
+  ];
+  if (differenceReason.value.trim()) details.push({ label: 'Alasan', value: differenceReason.value.trim() });
+  const ok = await confirmDialog({
+    title: isForceClose.value ? 'Tutup paksa shift ini?' : 'Tutup shift sekarang?',
+    message: 'Shift yang sudah ditutup tidak bisa dibuka lagi, dan angka di bawah ini disimpan sebagai laporan shift.',
+    details,
+    confirmText: 'Ya, Tutup Shift',
+    danger: diff.value !== 0
+  });
+  if (!ok) return;
+  busy.value = true;
+  try {
+    const res = await api.closeShift({
+      closing_cash: Number(closingCash.value) || 0,
+      difference_reason: differenceReason.value.trim() || null,
+      note: note.value || null
+    });
     session.shift = null;
     notifySuccess(`Shift ditutup. Total penjualan ${rupiah(res.data.total_sales)}.`);
+    window.dispatchEvent(new CustomEvent('mejaku:shift-updated'));
     close();
   } catch (e) {
     notify(e.data?.message || e.message);
@@ -158,6 +256,14 @@ async function closeShift() {
 </script>
 
 <style scoped>
+.hint {
+  color: #71717a;
+  margin-top: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  font-family: inherit;
+}
+
 .quick-amounts {
   display: flex;
   flex-wrap: wrap;
@@ -197,7 +303,7 @@ async function closeShift() {
 }
 
 .shift-table td {
-  padding: 8px 10px;
+  padding: 6px 10px;
   font-size: 13px;
 }
 

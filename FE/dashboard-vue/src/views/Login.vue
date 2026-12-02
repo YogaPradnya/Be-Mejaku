@@ -55,7 +55,7 @@
 import { reactive, ref, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { api, setToken, isLoggedIn } from '../api/client.js';
-import { refreshApi, session, fetchStore, setUser } from '../store/session.js';
+import { session, setUser, loadDashboard, needsShift } from '../store/session.js';
 import { notify, notifySuccess } from '../store/alert.js';
 
 const router = useRouter();
@@ -94,11 +94,10 @@ async function handleLogin() {
     setUser(res.data.user);
     form.password = '';
     session.loggedIn = true;
-    await Promise.all([refreshApi(), fetchStore()]);
+    await loadDashboard();
     notifySuccess(`Masuk berhasil. Selamat datang, ${res.data.user.name}.`);
 
-    const target = route.query.redirect || '/overview';
-    router.push(target);
+    router.push(needsShift() ? '/shift' : (route.query.redirect || '/overview'));
   } catch (e) {
     notify(e.data?.message || e.message || 'Login gagal. Periksa kembali email dan password Anda.');
   } finally {

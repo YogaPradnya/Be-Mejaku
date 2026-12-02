@@ -47,7 +47,10 @@
               </td>
             </tr>
             <tr v-for="order in rows" :key="order.id">
-              <td class="col-id font-bold">{{ order.id }}</td>
+              <td class="col-id font-bold">
+                {{ order.id }}
+                <div v-if="order.carriedOver" class="font-caption" style="color: #b45309;" title="Diteruskan dari shift sebelumnya karena belum selesai">Lanjutan shift sebelumnya</div>
+              </td>
               <td class="col-time font-mono text-sm">{{ order.date }}</td>
               <td class="col-customer" :title="order.customer"><span class="text-truncate">{{ order.customer }}</span></td>
               <td class="col-table">
@@ -71,7 +74,7 @@
               <td class="col-method font-mono text-sm">{{ order.method || '-' }}</td>
               <td class="col-action text-left">
                 <div class="action-buttons">
-                  <button v-if="PREP_NEXT[order.prepStatus]" class="btn btn-primary btn-sm" @click="advance(order)">{{ PREP_NEXT[order.prepStatus].label }}</button>
+                  <button v-if="PREP_NEXT[order.prepStatus] && order.payStatus !== 'cancelled'" class="btn btn-primary btn-sm" @click="advance(order)">{{ PREP_NEXT[order.prepStatus].label }}</button>
                   <button v-if="order.payStatus === 'pending'" class="btn btn-secondary btn-sm" @click="openQris(order)">Bayar</button>
                   <button class="btn btn-secondary btn-sm menu-trigger" @click="openMenu(order, $event)" title="Aksi lainnya">⋯</button>
                 </div>
@@ -171,6 +174,7 @@ import { PREP_LABEL, PAY_LABEL, PREP_NEXT, adaptApiOrder, toReceiptOrder, buildO
 import { session, refreshApi } from '../store/session.js';
 import { api } from '../api/client.js';
 import { notify, notifySuccess } from '../store/alert.js';
+import { confirmDialog } from '../store/confirm.js';
 import OrderDetailModal from '../components/OrderDetailModal.vue';
 import QrisModal from '../components/QrisModal.vue';
 
@@ -291,7 +295,17 @@ async function advance(order) {
 }
 
 async function markPaid(order) {
-  if (!window.confirm(`Tandai pesanan ${order.id} sebagai LUNAS (kasir)?`)) return;
+  const ok = await confirmDialog({
+    title: 'Tandai pesanan lunas?',
+    message: 'Pembayaran dicatat sebagai TUNAI di laci kasir dan masuk ke shift Anda.',
+    details: [
+      { label: 'Pesanan', value: order.id },
+      { label: 'Tempat', value: order.place },
+      { label: 'Total', value: rupiah(order.total) }
+    ],
+    confirmText: 'Ya, Tandai Lunas'
+  });
+  if (!ok) return;
   try {
     await api.updatePayment(order.id, 'paid');
     await refreshApi();
@@ -302,9 +316,22 @@ async function markPaid(order) {
 }
 
 async function cancelOrder(order) {
-  if (!window.confirm(`Batalkan pesanan ${order.id}? Stok item akan dikembalikan.`)) return;
+  const reason = await confirmDialog({
+    title: 'Batalkan pesanan?',
+    message: 'Stok item dikembalikan dan pembatalan tercatat di laporan atas nama Anda.',
+    details: [
+      { label: 'Pesanan', value: order.id },
+      { label: 'Tempat', value: order.place },
+      { label: 'Total', value: rupiah(order.total) }
+    ],
+    input: { label: 'Alasan pembatalan (wajib)', placeholder: 'mis. Pelanggan batal / salah input', required: true },
+    confirmText: 'Ya, Batalkan',
+    cancelText: 'Kembali',
+    danger: true
+  });
+  if (reason === null) return;
   try {
-    await api.cancelOrder(order.id);
+    await api.cancelOrder(order.id, reason);
     await refreshApi();
     notifySuccess(`Pesanan ${order.id} dibatalkan, stok dikembalikan.`);
   } catch (e) {

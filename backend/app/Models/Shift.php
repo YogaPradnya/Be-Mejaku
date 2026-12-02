@@ -39,8 +39,17 @@ class Shift extends Model
         'total_sales',
         'transaction_count',
         'sales_by_method',
+        'cash_sales',
+        'cash_in',
+        'cash_out',
+        'orders_count',
+        'cancelled_count',
+        'cancelled_amount',
+        'carried_in_count',
         'opening_note',
         'closing_note',
+        'difference_reason',
+        'closed_by_name',
     ];
 
     protected $casts = [
@@ -55,6 +64,13 @@ class Shift extends Model
         'total_sales' => 'integer',
         'transaction_count' => 'integer',
         'sales_by_method' => 'array',
+        'cash_sales' => 'integer',
+        'cash_in' => 'integer',
+        'cash_out' => 'integer',
+        'orders_count' => 'integer',
+        'cancelled_count' => 'integer',
+        'cancelled_amount' => 'integer',
+        'carried_in_count' => 'integer',
     ];
 
     public static function current(): ?self
@@ -70,6 +86,16 @@ class Shift extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
+    public function cashMovements(): HasMany
+    {
+        return $this->hasMany(CashMovement::class);
     }
 
     public function isOpen(): bool

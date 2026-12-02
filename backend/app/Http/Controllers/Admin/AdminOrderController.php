@@ -20,8 +20,20 @@ class AdminOrderController extends Controller
     ) {}
 
     /**
+     * Pesanan di luar shift karyawan diperlakukan seperti tidak ada (404),
+     * agar data antar karyawan tidak tercampur.
+     */
+    private function findVisible(Request $request, string $orderNumber): ?Order
+    {
+        $order = $this->orderService->getOrderByNumber($orderNumber);
+
+        return $order && $order->isVisibleTo($request->user('api')) ? $order : null;
+    }
+
+    /**
      * GET /api/admin/orders
      * Daftar pesanan untuk dashboard dapur/kasir dengan filter + pagination.
+     * Karyawan hanya melihat pesanan shift aktifnya.
      */
     public function index(Request $request): JsonResponse
     {
@@ -43,7 +55,7 @@ class AdminOrderController extends Controller
             'items.addons',
             'table:id,code,floor',
             'payment',
-        ]);
+        ])->visibleTo($request->user('api'));
 
         if (!empty($validated['preparation_status'])) {
             $query->where('preparation_status', $validated['preparation_status']);
@@ -109,7 +121,7 @@ class AdminOrderController extends Controller
      */
     public function show(Request $request, string $orderNumber): JsonResponse
     {
-        $order = $this->orderService->getOrderByNumber($orderNumber);
+        $order = $this->findVisible($request, $orderNumber);
 
         if (!$order) {
             return response()->json([
@@ -141,7 +153,7 @@ class AdminOrderController extends Controller
             'preparation_status' => 'required|string|in:received,preparing,ready,completed',
         ]);
 
-        $order = $this->orderService->getOrderByNumber($orderNumber);
+        $order = $this->findVisible($request, $orderNumber);
 
         if (!$order) {
             return response()->json([
@@ -175,7 +187,7 @@ class AdminOrderController extends Controller
             'payment_status' => 'required|string|in:pending,checking,paid,failed,expired,cancelled',
         ]);
 
-        $order = $this->orderService->getOrderByNumber($orderNumber);
+        $order = $this->findVisible($request, $orderNumber);
 
         if (!$order) {
             return response()->json([
@@ -245,9 +257,9 @@ class AdminOrderController extends Controller
      * POST /api/admin/orders/{orderNumber}/cancel
      * Batalkan pesanan yang belum lunas + kembalikan stok.
      */
-    public function cancel(string $orderNumber): JsonResponse
+    public function cancel(Request $request, string $orderNumber): JsonResponse
     {
-        $order = $this->orderService->getOrderByNumber($orderNumber);
+        $order = $this->findVisible($request, $orderNumber);
 
         if (!$order) {
             return response()->json([
@@ -257,7 +269,7 @@ class AdminOrderController extends Controller
         }
 
         try {
-            $order = $this->orderService->cancelOrder($order);
+            $order = $this->orderService->cancelOrder($order, $request->user('api'), $request->input('reason'));
         } catch (ValidationException $e) {
             return response()->json([
                 'success' => false,

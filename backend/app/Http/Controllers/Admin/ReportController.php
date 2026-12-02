@@ -9,6 +9,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/**
+ * Laporan keuangan POS (khusus admin).
+ */
 class ReportController extends Controller
 {
     public function __construct(protected ReportService $reportService) {}
@@ -41,43 +44,13 @@ class ReportController extends Controller
     public function exportDaily(Request $request): StreamedResponse
     {
         $report = $this->reportService->daily($this->dateParam($request));
-        $s = $report['summary'];
 
-        $rows = [
+        return $this->csv("laporan-harian-{$report['date']}.csv", [
             ['LAPORAN KEUANGAN HARIAN - MEJAKU'],
             ['Tanggal', $report['date']],
             [],
-            ['RINGKASAN'],
-            ['Total Pendapatan', $s['total_sales']],
-            ['Jumlah Transaksi', $s['transaction_count']],
-            ['Rata-rata per Transaksi', $s['average_transaction']],
-            ['Penjualan Tunai', $s['cash_sales']],
-            ['Penjualan Non-Tunai', $s['non_cash_sales']],
-            ['Subtotal Menu', $s['subtotal']],
-            ['Total Diskon Promo', $s['discount']],
-            ['Total Biaya Layanan', $s['service_fee']],
-            ['Total Pajak', $s['tax']],
-            [],
-            ['PER SHIFT'],
-            ['Shift', 'Karyawan', 'Buka', 'Tutup', 'Transaksi', 'Penjualan', 'Penjualan Tunai', 'Modal Awal', 'Uang Fisik', 'Selisih Kas'],
-            ...array_map(fn ($r) => [
-                $r['label'],
-                $r['user_name'] ?? '-',
-                $this->time($r['opened_at']),
-                $r['closed_at'] ? $this->time($r['closed_at']) : ($r['status'] === 'open' ? 'Masih aktif' : '-'),
-                $r['transaction_count'],
-                $r['total_sales'],
-                $r['cash_sales'],
-                $r['opening_cash'] ?? '-',
-                $r['closing_cash'] ?? '-',
-                $r['cash_difference'] ?? '-',
-            ], $report['shifts']),
-            ['TOTAL', '', '', '', $s['transaction_count'], $s['total_sales']],
-            [],
-            ...$this->breakdownRows($report),
-        ];
-
-        return $this->csv("laporan-harian-{$report['date']}.csv", $rows);
+            ...$this->commonRows($report),
+        ]);
     }
 
     /**
@@ -88,36 +61,80 @@ class ReportController extends Controller
         $report = $this->reportService->monthly($this->monthParam($request));
         $s = $report['summary'];
 
-        $rows = [
+        return $this->csv("laporan-bulanan-{$report['month']}.csv", [
             ['LAPORAN KEUANGAN BULANAN - MEJAKU'],
             ['Bulan', $report['month']],
-            [],
-            ['RINGKASAN'],
-            ['Total Pendapatan', $s['total_sales']],
-            ['Jumlah Transaksi', $s['transaction_count']],
             ['Hari Aktif Berjualan', $s['active_days']],
             ['Rata-rata per Hari Aktif', $s['average_per_day']],
-            ['Rata-rata per Transaksi', $s['average_transaction']],
-            ['Penjualan Tunai', $s['cash_sales']],
-            ['Penjualan Non-Tunai', $s['non_cash_sales']],
-            ['Total Diskon Promo', $s['discount']],
-            ['Total Biaya Layanan', $s['service_fee']],
-            ['Total Pajak', $s['tax']],
             [],
             ['REKAP HARIAN'],
-            ['Tanggal', 'Jumlah Shift', 'Transaksi', 'Pendapatan'],
-            ...array_map(fn ($d) => [$d['date'], $d['shift_count'], $d['transaction_count'], $d['total_sales']], $report['days']),
-            ['TOTAL', '', $s['transaction_count'], $s['total_sales']],
+            ['Tanggal', 'Shift', 'Transaksi', 'Penjualan Kotor', 'Diskon', 'Total Diterima', 'Tunai', 'Non-Tunai', 'Modal Awal', 'Selisih Kas'],
+            ...array_map(fn ($d) => [
+                $d['date'], $d['shift_count'], $d['transaction_count'], $d['gross_sales'], $d['discount'],
+                $d['total_sales'], $d['cash_sales'], $d['non_cash_sales'], $d['opening_cash'], $d['cash_difference'],
+            ], $report['days']),
+            ['TOTAL', $report['cash_drawer']['totals']['shift_count'], $s['transaction_count'], $s['gross_sales'], $s['discount'],
+                $s['total_sales'], $s['cash_sales'], $s['non_cash_sales'], $report['cash_drawer']['totals']['opening_cash'],
+                $report['cash_drawer']['totals']['cash_difference']],
             [],
-            ...$this->breakdownRows($report),
-        ];
-
-        return $this->csv("laporan-bulanan-{$report['month']}.csv", $rows);
+            ...$this->commonRows($report),
+        ]);
     }
 
-    private function breakdownRows(array $report): array
+    private function commonRows(array $report): array
     {
+        $s = $report['summary'];
+        $drawer = $report['cash_drawer'];
+        $t = $drawer['totals'];
+
         return [
+            ['RINGKASAN PENJUALAN'],
+            ['Penjualan Kotor (Subtotal Menu)', $s['gross_sales']],
+            ['Diskon Promo', -$s['discount']],
+            ['Penjualan Bersih', $s['net_sales']],
+            ['Biaya Layanan', $s['service_fee']],
+            ['Pajak', $s['tax']],
+            ['Total Diterima', $s['total_sales']],
+            ['Jumlah Transaksi', $s['transaction_count']],
+            ['Rata-rata per Transaksi', $s['average_transaction']],
+            ['Item Terjual', $s['items_sold']],
+            ['Penjualan Tunai', $s['cash_sales']],
+            ['Penjualan Non-Tunai', $s['non_cash_sales']],
+            ['Pesanan Dibatalkan', $s['cancelled_count'], $s['cancelled_amount']],
+            ['Pesanan Belum Dibayar', $s['unpaid_count'], $s['unpaid_amount']],
+            [],
+            ['REKONSILIASI KAS (LACI)'],
+            ['Modal Awal', $t['opening_cash']],
+            ['+ Penjualan Tunai', $t['cash_sales']],
+            ['+ Kas Masuk', $t['cash_in']],
+            ['- Kas Keluar', -$t['cash_out']],
+            ['= Kas Seharusnya', $t['expected_cash']],
+            ['Uang Fisik (shift ditutup)', $t['closing_cash']],
+            ['Selisih Kas', $t['cash_difference']],
+            [],
+            ['PER SHIFT'],
+            ['Shift', 'Karyawan', 'Buka', 'Tutup', 'Status', 'Transaksi', 'Penjualan', 'Modal Awal', 'Penjualan Tunai',
+                'Kas Masuk', 'Kas Keluar', 'Kas Seharusnya', 'Uang Fisik', 'Selisih', 'Alasan Selisih', 'Ditutup Oleh'],
+            ...array_map(fn ($r) => [
+                "Shift #{$r['id']}", $r['user']['name'], $this->time($r['opened_at']), $this->time($r['closed_at']),
+                $r['status'] === 'open' ? 'Aktif' : 'Ditutup', $r['transaction_count'], $r['total_sales'], $r['opening_cash'],
+                $r['cash_sales'], $r['cash_in'], $r['cash_out'], $r['expected_cash'],
+                $r['closing_cash'] ?? '-', $r['cash_difference'] ?? '-', $r['difference_reason'] ?? '-', $r['closed_by_name'] ?? '-',
+            ], $drawer['shifts']),
+            ['Di luar shift', '', '', '', '', $drawer['outside_shift']['transaction_count'], $drawer['outside_shift']['total_sales']],
+            [],
+            ['KAS MASUK / KELUAR'],
+            ['Waktu', 'Shift', 'Jenis', 'Jumlah', 'Keterangan', 'Oleh'],
+            ...array_map(fn ($m) => [
+                $this->time($m['created_at']), "Shift #{$m['shift_id']}", $m['type'] === 'in' ? 'Masuk' : 'Keluar',
+                $m['amount'], $m['reason'], $m['user_name'],
+            ], $drawer['cash_movements']),
+            [],
+            ['PER KARYAWAN'],
+            ['Karyawan', 'Jumlah Shift', 'Transaksi', 'Penjualan', 'Penjualan Tunai', 'Total Selisih'],
+            ...array_map(fn ($e) => [$e['user_name'], $e['shift_count'], $e['transaction_count'], $e['total_sales'],
+                $e['cash_sales'], $e['cash_difference']], $drawer['by_employee']),
+            [],
             ['PER METODE BAYAR'],
             ['Metode', 'Transaksi', 'Jumlah'],
             ...array_map(fn ($m) => [$m['label'], $m['count'], $m['amount']], $report['by_method']),
@@ -126,9 +143,22 @@ class ReportController extends Controller
             ['Jenis', 'Transaksi', 'Jumlah'],
             ...array_map(fn ($d) => [$d['label'], $d['count'], $d['amount']], $report['by_delivery_type']),
             [],
+            ['PER KATEGORI MENU'],
+            ['Kategori', 'Item', 'Penjualan Menu'],
+            ...array_map(fn ($c) => [$c['label'], $c['qty'], $c['amount']], $report['by_category']),
+            [],
+            ['PER JAM'],
+            ['Jam', 'Transaksi', 'Jumlah'],
+            ...array_map(fn ($h) => [$h['label'], $h['count'], $h['amount']], $report['by_hour']),
+            [],
             ['MENU TERLARIS'],
-            ['Menu', 'Terjual', 'Pendapatan Menu'],
+            ['Menu', 'Terjual', 'Penjualan Menu'],
             ...array_map(fn ($t) => [$t['name'], $t['qty'], $t['revenue']], $report['top_items']),
+            [],
+            ['PEMBATALAN'],
+            ['Waktu', 'No. Pesanan', 'Tempat', 'Nilai', 'Dibatalkan Oleh', 'Alasan'],
+            ...array_map(fn ($c) => [$this->time($c['cancelled_at']), $c['order_number'], $c['place'], $c['total'],
+                $c['cancelled_by'] ?? '-', $c['reason'] ?? '-'], $report['cancellations']),
         ];
     }
 

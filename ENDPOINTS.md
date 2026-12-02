@@ -197,9 +197,19 @@ Menu punya field `category`: `makanan-utama`, `sate-bakaran`, `hidangan-berkuah`
 ## 9. Role, Akun Karyawan, Shift & Laporan 🔒
 
 **Hak akses.** Semua `/api/admin/*` butuh JWT. Khusus `role:admin` (karyawan → 403):
-`POST/PUT/PATCH/DELETE /admin/menu*` (baca menu tetap boleh untuk halaman Stok),
-semua `/admin/promos*`, `POST/PUT/DELETE /admin/merchants*`, semua `/admin/users*`.
-Akun nonaktif tidak bisa login dan tokennya langsung tidak berlaku.
+laporan keuangan `/admin/reports/*`, `POST/PUT/PATCH/DELETE /admin/menu*` (baca menu
+tetap boleh untuk halaman Stok), semua `/admin/promos*`, `POST/PUT/DELETE /admin/merchants*`,
+semua `/admin/users*`. Akun nonaktif tidak bisa login dan tokennya langsung tidak berlaku.
+
+**Wajib shift (karyawan).** Selain `auth/*`, `shifts/current`, dan `shifts/open`, semua
+endpoint dashboard menolak karyawan yang tidak memegang shift aktif → 403
+`code: SHIFT_REQUIRED` (juga bila shift masih dipegang karyawan lain). Admin bebas.
+
+**Data per karyawan.** Pesanan dicap `shift_id` shift yang aktif saat pesanan masuk.
+Karyawan hanya melihat pesanan/pembayaran/statistik shift-nya sendiri (pesanan shift
+lain → 404). Saat shift baru dibuka, pesanan yang belum tuntas (belum lunas, atau lunas
+tapi belum `completed`) diteruskan ke shift baru (`carried_over_from`); penjualan yang
+sudah lunas tetap milik shift asalnya.
 
 | Method & Path | Alur / Keterangan |
 |---|---|
@@ -209,12 +219,15 @@ Akun nonaktif tidak bisa login dan tokennya langsung tidak berlaku.
 | `DELETE /api/admin/users/{id}` | (admin) 409 bila akun punya riwayat shift — nonaktifkan saja |
 | `GET /api/admin/shifts/current` | Shift aktif + penjualan live (`null` bila tidak ada) |
 | `POST /api/admin/shifts/open` | `{opening_cash, note?}` — 422 bila masih ada shift lain terbuka (hanya 1 shift aktif) |
-| `POST /api/admin/shifts/close` | `{closing_cash, note?}` — pemilik shift atau admin (tutup paksa). Simpan snapshot penjualan; `cash_difference = closing_cash − (opening_cash + penjualan tunai)` |
-| `GET /api/admin/shifts` | Riwayat shift, filter `?date=&user_id=` |
-| `GET /api/admin/shifts/{id}` | Detail shift + daftar transaksinya |
-| `GET /api/admin/reports/daily?date=Y-m-d` | Gabungan semua shift + "Di luar shift": ringkasan, per shift (selisih kas), per metode, Dine In vs Take Away, menu terlaris |
-| `GET /api/admin/reports/monthly?month=Y-m` | Rangkuman semua hari dalam bulan: total, rekap per tanggal, per metode, per jenis, menu terlaris |
-| `GET /api/admin/reports/{daily\|monthly}/export` | CSV untuk Excel (UTF-8 BOM, pemisah `;`) |
+| `POST /api/admin/shifts/close` | `{closing_cash, difference_reason?, note?}` — pemilik shift atau admin (tutup paksa). `cash_difference = closing_cash − (opening_cash + penjualan tunai + kas masuk − kas keluar)`. **`difference_reason` wajib bila selisih ≠ 0** (422). Snapshot penjualan disimpan |
+| `POST /api/admin/shifts/cash-movements` | `{type: in\|out, amount, reason}` — kas masuk/keluar laci shift aktif (mis. beli es batu, tambah uang kembalian) |
+| `GET /api/admin/shifts` | Riwayat shift, filter `?date=&month=&user_id=`. Karyawan hanya shift miliknya |
+| `GET /api/admin/shifts/{id}` | Detail shift: ringkasan, pesanan ditangani (lanjutan/diteruskan), transaksi lunas, kas masuk/keluar, menu terlaris. Karyawan hanya shift miliknya (lainnya 404) |
+| `GET /api/admin/employee-report?month=Y-m&user_id=` | **Laporan Karyawan**: rekap shift satu karyawan sebulan (total penjualan, tunai, pesanan, pembatalan, total selisih) + daftar shift. Karyawan selalu laporannya sendiri; admin boleh pilih `user_id` |
+| `POST /api/admin/orders/{nomor}/cancel` | `{reason?}` — pembatalan dicatat (`cancelled_at`, `cancelled_by_name`, `cancel_reason`) untuk laporan |
+| `GET /api/admin/reports/daily?date=Y-m-d` | (admin) **Laporan Keuangan POS**: ringkasan penjualan (kotor, diskon, bersih, layanan, pajak, total, item terjual, batal, belum bayar), rekonsiliasi kas laci (modal, tunai, kas masuk/keluar, seharusnya, fisik, selisih) total & per shift + alasan, di luar shift, per karyawan, per metode, per jenis, per kategori, per jam, menu terlaris, daftar kas masuk/keluar, daftar pembatalan |
+| `GET /api/admin/reports/monthly?month=Y-m` | (admin) Sama seperti harian untuk sebulan + rekap per tanggal (shift, trx, kotor, diskon, diterima, tunai, non-tunai, modal, selisih) |
+| `GET /api/admin/reports/{daily\|monthly}/export` | (admin) CSV untuk Excel (UTF-8 BOM, pemisah `;`) berisi semua bagian di atas |
 
 ```mermaid
 flowchart LR
@@ -237,4 +250,4 @@ live dari payment lunas berdasarkan `paid_at` (zona waktu `Asia/Jakarta`).
 Take Away: scan QR `/pesan/TAKEAWAY` → sama seperti di atas, tapi isi nama pemesan di checkout (dipanggil di kasir saat siap).
 
 ## Alur kasir (karyawan/admin)
-Login → Buka Shift (modal awal) → `GET /admin/orders` (tab Menunggu) → Bayar (QRIS/VA/Snap) atau Tandai Lunas → Mulai Siapkan → Siap → Selesai. Batal via `POST .../cancel` (stok kembali). Akhir shift → Tutup Shift (hitung uang fisik) → karyawan berikutnya Buka Shift.
+Login → **wajib** Buka Shift (modal awal) → `GET /admin/orders` (hanya pesanan shift sendiri + lanjutan) → Bayar (QRIS/VA/Snap) atau Tandai Lunas → Mulai Siapkan → Siap → Selesai. Batal via `POST .../cancel` dengan alasan (stok kembali). Kas masuk/keluar dicatat selama shift. Akhir shift → Tutup Shift (hitung uang fisik, alasan wajib bila selisih) → karyawan berikutnya Buka Shift. Karyawan melihat Laporan Karyawan miliknya; admin melihat Laporan Keuangan gabungan.

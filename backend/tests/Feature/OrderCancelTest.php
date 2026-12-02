@@ -18,7 +18,7 @@ class OrderCancelTest extends TestCase
         $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\DemoDataSeeder']);
         $admin = \App\Models\User::firstOrCreate(
             ['email' => 'admin@mejaku.local'],
-            ['name' => 'Administrator', 'password' => bcrypt('admin123')]
+            ['name' => 'Administrator', 'password' => bcrypt('admin123'), 'role' => 'admin']
         );
         $this->token = \PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth::fromUser($admin);
     }

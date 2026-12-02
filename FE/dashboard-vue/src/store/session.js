@@ -18,6 +18,8 @@ export const session = reactive({
   // Profil disimpan di localStorage agar guard router tahu role sebelum /auth/me selesai.
   user: cachedUser(),
   shift: null,
+  // true setelah status shift pernah diambil dari backend (dipakai guard router).
+  shiftLoaded: false,
   // 'open' | 'close' | null — modal shift global di App.vue.
   shiftModal: null,
   apiOrders: [],
@@ -30,6 +32,16 @@ export const session = reactive({
 
 export function isAdmin() {
   return session.user?.role === 'admin';
+}
+
+/** Shift aktif dipegang user yang sedang login. */
+export function hasOwnShift() {
+  return !!(session.shift && session.user && session.shift.user.id === session.user.id);
+}
+
+/** Karyawan wajib membuka shift dulu sebelum memakai dashboard. */
+export function needsShift() {
+  return !!session.user && !isAdmin() && !hasOwnShift();
 }
 
 export function setUser(user) {
@@ -49,13 +61,19 @@ export async function checkSession() {
     const me = await api.me();
     setUser(me.data);
     session.loggedIn = true;
-    await Promise.all([refreshApi(), fetchStore()]);
+    await loadDashboard();
   } catch (e) {
     setToken('');
     setUser(null);
     session.loggedIn = false;
     session.apiOnline = false;
   }
+}
+
+/** Muat data awal dashboard setelah login / reload halaman. */
+export async function loadDashboard() {
+  await refreshApi();
+  if (!needsShift()) await fetchStore();
 }
 
 export async function fetchStore() {
@@ -69,12 +87,20 @@ export async function fetchShift() {
   try {
     const res = await api.currentShift();
     session.shift = res.data || null;
+    session.shiftLoaded = true;
   } catch (e) { /* biarkan status terakhir */ }
 }
 
 export async function refreshApi() {
+  await fetchShift();
+  if (needsShift()) {
+    // Backend menolak (SHIFT_REQUIRED) sampai karyawan membuka shift.
+    session.apiOrders = [];
+    session.stats = null;
+    return;
+  }
   try {
-    const [ordersRes, statsRes] = await Promise.all([api.listOrders(), api.getStats(), fetchShift()]);
+    const [ordersRes, statsRes] = await Promise.all([api.listOrders(), api.getStats()]);
     session.apiOrders = ordersRes.data || [];
     session.stats = statsRes.data || null;
     session.apiOnline = true;
@@ -89,9 +115,9 @@ export async function refreshApi() {
 }
 
 export async function logout() {
-  try {
-    await api.logout();
-  } catch (e) { /* token tetap dibuang lokal */ }
+  // Header token sudah dibaca saat request dibuat, jadi sesi lokal bisa langsung
+  // dibersihkan tanpa menunggu server (pindah ke login terasa instan).
+  api.logout().catch(() => { /* token tetap dibuang lokal */ });
   setToken('');
   setUser(null);
   session.loggedIn = false;
@@ -99,4 +125,5 @@ export async function logout() {
   session.apiOrders = [];
   session.stats = null;
   session.shift = null;
+  session.shiftLoaded = false;
 }

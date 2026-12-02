@@ -123,6 +123,7 @@ import QRCode from 'qrcode';
 import { session } from '../store/session.js';
 import { api } from '../api/client.js';
 import { notify, notifySuccess } from '../store/alert.js';
+import { confirmDialog } from '../store/confirm.js';
 
 const tables = ref([]);
 const search = ref('');
@@ -252,7 +253,13 @@ async function toggle(t) {
 }
 
 async function remove(t) {
-  if (!window.confirm(`Hapus meja ${t.code}? Ditolak bila masih ada pesanan aktif.`)) return;
+  const ok = await confirmDialog({
+    title: `Hapus meja ${t.code}?`,
+    message: 'QR meja ini tidak bisa dipakai lagi. Ditolak bila meja masih punya pesanan atau riwayat pesanan.',
+    confirmText: 'Ya, Hapus Meja',
+    danger: true
+  });
+  if (!ok) return;
   try {
     await api.deleteTable(t.id);
     await fetchTables();

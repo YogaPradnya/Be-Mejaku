@@ -7,12 +7,14 @@ import Tables from '../views/Tables.vue';
 import Promos from '../views/Promos.vue';
 import Payments from '../views/Payments.vue';
 import Reports from '../views/Reports.vue';
+import EmployeeReport from '../views/EmployeeReport.vue';
 import Users from '../views/Users.vue';
+import ShiftGate from '../views/ShiftGate.vue';
 
 import CustomerOrder from '../views/CustomerOrder.vue';
 import Login from '../views/Login.vue';
 import { isLoggedIn } from '../api/client.js';
-import { isAdmin } from '../store/session.js';
+import { session, isAdmin, needsShift, fetchShift } from '../store/session.js';
 
 const routes = [
   {
@@ -21,6 +23,7 @@ const routes = [
   },
   { path: '/login', name: 'login', component: Login, meta: { title: 'Masuk Akun', public: true } },
   { path: '/pesan/:code', name: 'customer-order', component: CustomerOrder, meta: { title: 'Pesan di Meja', public: true } },
+  { path: '/shift', name: 'shift', component: ShiftGate, meta: { title: 'Buka Shift', bare: true } },
   { path: '/overview', name: 'overview', component: Overview, meta: { title: 'Ringkasan' } },
   { path: '/orders', name: 'orders', component: Orders, meta: { title: 'Pesanan' } },
   { path: '/stock', name: 'stock', component: Stock, meta: { title: 'Stok Barang' } },
@@ -28,14 +31,15 @@ const routes = [
   { path: '/tables', name: 'tables', component: Tables, meta: { title: 'Kelola Meja' } },
   { path: '/promos', name: 'promos', component: Promos, meta: { title: 'Kelola Promo', adminOnly: true } },
   { path: '/payments', name: 'payments', component: Payments, meta: { title: 'Kasir & Pembayaran' } },
-  { path: '/reports', name: 'reports', component: Reports, meta: { title: 'Laporan Keuangan' } },
+  { path: '/reports', name: 'reports', component: Reports, meta: { title: 'Laporan Keuangan', adminOnly: true } },
+  { path: '/employee-report', name: 'employee-report', component: EmployeeReport, meta: { title: 'Laporan Karyawan' } },
   { path: '/users', name: 'users', component: Users, meta: { title: 'Kelola Karyawan', adminOnly: true } }
 ];
 
 // Hash history agar hasil build tetap jalan dari file/preview statis.
 const router = createRouter({ history: createWebHashHistory(), routes });
 
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from, next) => {
   const loggedIn = isLoggedIn();
 
   // Jika sudah login dan mencoba mengakses halaman login, alihkan ke dashboard overview
@@ -51,7 +55,18 @@ router.beforeEach((to, from, next) => {
     });
   }
 
-  // Halaman kelola menu/promo/karyawan khusus admin (backend juga menolak 403).
+  if (to.meta.public) return next();
+
+  // Karyawan wajib membuka shift dulu sebelum mengakses dashboard.
+  if (!session.shiftLoaded) await fetchShift();
+  if (needsShift() && to.name !== 'shift') {
+    return next({ name: 'shift' });
+  }
+  if (!needsShift() && to.name === 'shift' && session.user) {
+    return next({ path: '/overview' });
+  }
+
+  // Halaman kelola menu/promo/karyawan & laporan keuangan khusus admin (backend juga menolak 403).
   if (to.meta.adminOnly && !isAdmin()) {
     return next({ path: '/overview' });
   }

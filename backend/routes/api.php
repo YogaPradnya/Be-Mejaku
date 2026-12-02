@@ -63,7 +63,7 @@ Route::post('/orders', [OrderController::class, 'store'])
 Route::get('/orders/{orderNumber}', [OrderController::class, 'show']);
 // Update status dapur hanya untuk admin (dulu publik/demo).
 Route::patch('/orders/{orderNumber}/status', [OrderController::class, 'updateStatus'])
-    ->middleware('auth:api');
+    ->middleware(['auth:api', 'shift.active']);
 
 // =============================================
 // Pembayaran (rate limit: payment)
@@ -96,46 +96,53 @@ Route::prefix('admin')->middleware('auth:api')->group(function () {
     Route::post('/auth/logout', [AdminAuthController::class, 'logout']);
     Route::get('/auth/me', [AdminAuthController::class, 'me']);
 
-    Route::get('/stats', [DashboardController::class, 'stats']);
-    Route::get('/orders', [AdminOrderController::class, 'index']);
-    Route::get('/orders/{orderNumber}', [AdminOrderController::class, 'show']);
-    Route::patch('/orders/{orderNumber}/preparation', [AdminOrderController::class, 'updatePreparation']);
-    Route::patch('/orders/{orderNumber}/payment', [AdminOrderController::class, 'updatePayment']);
-    Route::post('/orders/{orderNumber}/cancel', [AdminOrderController::class, 'cancel']);
-
-    Route::get('/tables', [AdminTableController::class, 'index']);
-    Route::post('/tables', [AdminTableController::class, 'store']);
-    Route::get('/tables/{id}', [AdminTableController::class, 'show']);
-    Route::put('/tables/{id}', [AdminTableController::class, 'update']);
-    Route::patch('/tables/{id}/toggle', [AdminTableController::class, 'toggle']);
-    Route::delete('/tables/{id}', [AdminTableController::class, 'destroy']);
-
-    // Baca menu tetap untuk semua (halaman Stok & tambah pesanan kasir).
-    Route::get('/menu', [AdminMenuController::class, 'index']);
-    Route::get('/menu/{id}', [AdminMenuController::class, 'show']);
-    Route::get('/merchants', [AdminMerchantController::class, 'index']);
-    Route::get('/merchants/{id}', [AdminMerchantController::class, 'show']);
-
-    Route::get('/payments', [AdminPaymentController::class, 'index']);
-
-    Route::get('/store/status', [StoreController::class, 'show']);
-    Route::put('/store/status', [StoreController::class, 'update']);
-
+    // Bisa diakses sebelum buka shift.
     Route::get('/shifts/current', [ShiftController::class, 'current']);
     Route::post('/shifts/open', [ShiftController::class, 'open']);
-    Route::post('/shifts/close', [ShiftController::class, 'close']);
-    Route::get('/shifts', [ShiftController::class, 'index']);
-    Route::get('/shifts/{id}', [ShiftController::class, 'show']);
 
-    Route::get('/reports/daily', [ReportController::class, 'daily']);
-    Route::get('/reports/daily/export', [ReportController::class, 'exportDaily']);
-    Route::get('/reports/monthly', [ReportController::class, 'monthly']);
-    Route::get('/reports/monthly/export', [ReportController::class, 'exportMonthly']);
+    // Karyawan wajib memegang shift aktif; data karyawan dibatasi ke shift-nya.
+    Route::middleware('shift.active')->group(function () {
+        Route::get('/stats', [DashboardController::class, 'stats']);
+        Route::get('/orders', [AdminOrderController::class, 'index']);
+        Route::get('/orders/{orderNumber}', [AdminOrderController::class, 'show']);
+        Route::patch('/orders/{orderNumber}/preparation', [AdminOrderController::class, 'updatePreparation']);
+        Route::patch('/orders/{orderNumber}/payment', [AdminOrderController::class, 'updatePayment']);
+        Route::post('/orders/{orderNumber}/cancel', [AdminOrderController::class, 'cancel']);
+
+        Route::get('/tables', [AdminTableController::class, 'index']);
+        Route::post('/tables', [AdminTableController::class, 'store']);
+        Route::get('/tables/{id}', [AdminTableController::class, 'show']);
+        Route::put('/tables/{id}', [AdminTableController::class, 'update']);
+        Route::patch('/tables/{id}/toggle', [AdminTableController::class, 'toggle']);
+        Route::delete('/tables/{id}', [AdminTableController::class, 'destroy']);
+
+        // Baca menu tetap untuk semua (halaman Stok & tambah pesanan kasir).
+        Route::get('/menu', [AdminMenuController::class, 'index']);
+        Route::get('/menu/{id}', [AdminMenuController::class, 'show']);
+        Route::get('/merchants', [AdminMerchantController::class, 'index']);
+        Route::get('/merchants/{id}', [AdminMerchantController::class, 'show']);
+
+        Route::get('/payments', [AdminPaymentController::class, 'index']);
+
+        Route::get('/store/status', [StoreController::class, 'show']);
+        Route::put('/store/status', [StoreController::class, 'update']);
+
+        Route::post('/shifts/close', [ShiftController::class, 'close']);
+        Route::post('/shifts/cash-movements', [ShiftController::class, 'addCashMovement']);
+        Route::get('/shifts', [ShiftController::class, 'index']);
+        Route::get('/shifts/{id}', [ShiftController::class, 'show']);
+        Route::get('/employee-report', [ShiftController::class, 'employeeReport']);
+    });
 
     // =============================================
-    // Khusus admin: kelola menu, promo, merchant, akun karyawan
+    // Khusus admin: laporan keuangan, kelola menu, promo, merchant, akun karyawan
     // =============================================
     Route::middleware('role:admin')->group(function () {
+        Route::get('/reports/daily', [ReportController::class, 'daily']);
+        Route::get('/reports/daily/export', [ReportController::class, 'exportDaily']);
+        Route::get('/reports/monthly', [ReportController::class, 'monthly']);
+        Route::get('/reports/monthly/export', [ReportController::class, 'exportMonthly']);
+
         Route::post('/menu', [AdminMenuController::class, 'store']);
         Route::post('/menu/upload-image', [AdminMenuController::class, 'uploadImage']);
         Route::put('/menu/{id}', [AdminMenuController::class, 'update']);

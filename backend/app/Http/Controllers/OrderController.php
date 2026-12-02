@@ -107,7 +107,7 @@ class OrderController extends Controller
 
         $order = $this->orderService->getOrderByNumber($orderNumber);
 
-        if (!$order) {
+        if (!$order || !$order->isVisibleTo($request->user('api'))) {
             return response()->json([
                 'success' => false,
                 'message' => 'Pesanan tidak ditemukan.',

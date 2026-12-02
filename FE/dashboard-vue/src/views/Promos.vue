@@ -116,6 +116,7 @@ import { rupiah } from '../utils/format.js';
 import { session } from '../store/session.js';
 import { api } from '../api/client.js';
 import { notify, notifySuccess } from '../store/alert.js';
+import { confirmDialog } from '../store/confirm.js';
 
 const promos = ref([]);
 const search = ref('');
@@ -207,7 +208,13 @@ async function save() {
 }
 
 async function remove(p) {
-  if (!window.confirm(`Hapus promo ${p.code}?`)) return;
+  const ok = await confirmDialog({
+    title: `Hapus promo ${p.code}?`,
+    message: 'Kode promo tidak bisa dipakai lagi oleh pelanggan. Pesanan lama yang memakai kode ini tidak berubah.',
+    confirmText: 'Ya, Hapus Promo',
+    danger: true
+  });
+  if (!ok) return;
   try {
     await api.deletePromo(p.id);
     await fetchPromos();

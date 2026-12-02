@@ -121,6 +121,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { session } from '../store/session.js';
 import { api } from '../api/client.js';
 import { notify, notifySuccess } from '../store/alert.js';
+import { confirmDialog } from '../store/confirm.js';
 
 const users = ref([]);
 const search = ref('');
@@ -188,7 +189,15 @@ async function save() {
 
 async function toggleActive(u) {
   const action = u.is_active ? 'Nonaktifkan' : 'Aktifkan';
-  if (!window.confirm(`${action} akun ${u.name}?`)) return;
+  const ok = await confirmDialog({
+    title: `${action} akun ${u.name}?`,
+    message: u.is_active
+      ? 'Akun tidak bisa login dan sesi yang sedang aktif langsung berakhir. Riwayat shift tetap tersimpan.'
+      : 'Akun bisa login kembali.',
+    confirmText: `Ya, ${action}`,
+    danger: u.is_active
+  });
+  if (!ok) return;
   try {
     await api.updateUser(u.id, { is_active: !u.is_active });
     await fetchUsers();
@@ -199,7 +208,13 @@ async function toggleActive(u) {
 }
 
 async function remove(u) {
-  if (!window.confirm(`Hapus akun ${u.name}? Akun yang punya riwayat shift tidak bisa dihapus.`)) return;
+  const ok = await confirmDialog({
+    title: `Hapus akun ${u.name}?`,
+    message: 'Akun dihapus permanen. Akun yang punya riwayat shift tidak bisa dihapus — nonaktifkan saja.',
+    confirmText: 'Ya, Hapus',
+    danger: true
+  });
+  if (!ok) return;
   try {
     await api.deleteUser(u.id);
     await fetchUsers();

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Order;
 use App\Models\Payment;
 use App\Services\PaymentService;
 use Illuminate\Http\JsonResponse;
@@ -34,6 +35,12 @@ class AdminPaymentController extends Controller
 
         $query = Payment::with(['order.table:id,code,floor'])
             ->orderByDesc('created_at');
+
+        // Karyawan hanya melihat pembayaran pesanan shift aktifnya.
+        $user = $request->user('api');
+        if (!$user->isAdmin()) {
+            $query->whereIn('order_id', Order::visibleTo($user)->pluck('id')->all());
+        }
 
         if (!empty($validated['status'])) {
             $query->where('status', $validated['status']);

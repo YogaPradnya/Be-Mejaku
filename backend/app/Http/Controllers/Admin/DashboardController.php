@@ -37,6 +37,7 @@ class DashboardController extends Controller
             : null;
 
         $dayOrders = Order::whereBetween('created_at', [$date->copy()->startOfDay(), $date->copy()->endOfDay()])
+            ->visibleTo($request->user('api'))
             ->when($merchantId, fn ($q) => $q->whereIn('id', $merchantOrderIds));
 
         $paidOrders = (clone $dayOrders)->where('payment_status', 'paid');
@@ -54,6 +55,7 @@ class DashboardController extends Controller
         $kitchenCounts = (clone $dayOrders)->pluck('preparation_status')->countBy();
 
         $pendingPayments = (int) Order::where('payment_status', 'pending')
+            ->visibleTo($request->user('api'))
             ->when($merchantId, fn ($q) => $q->whereIn('id', $merchantOrderIds))
             ->count();
 

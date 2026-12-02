@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\IdempotencyMiddleware;
 use App\Http\Middleware\DemoModeHeader;
+use App\Http\Middleware\EnsureActiveShift;
 use App\Http\Middleware\EnsureRole;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'idempotency' => IdempotencyMiddleware::class,
             'role' => EnsureRole::class,
+            'shift.active' => EnsureActiveShift::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
