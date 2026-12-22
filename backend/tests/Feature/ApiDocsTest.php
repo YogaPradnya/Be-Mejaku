@@ -13,9 +13,8 @@ class ApiDocsTest extends TestCase
     {
         $this->get('/api/docs')
             ->assertStatus(200)
-            ->assertSee('api-reference', false)
-            ->assertSee('Pelanggan', false)
-            ->assertSee('Khusus Admin', false)
+            ->assertSee('createApiClientModal', false)
+            ->assertSee('Tes cepat', false)
             ->assertSee('Pakai token admin', false)
             ->assertSee('Buat order pending', false)
             ->assertSee('Order dine-in', false)

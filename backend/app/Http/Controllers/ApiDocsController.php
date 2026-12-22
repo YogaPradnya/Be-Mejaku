@@ -14,180 +14,142 @@ class ApiDocsController extends Controller
     {
         $html = <<<'HTML'
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="dark-mode">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MejaKu API Docs — Testing Interaktif</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@scalar/api-client@3.33.1/dist/style.css">
 <style>
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-  .topbar {
-    position: sticky; top: 0; z-index: 2147483000;
-    padding: 10px 16px; background: #0f172a; color: #e2e8f0;
-    font-size: 13px; line-height: 1.6;
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0f0f0f; color: #e2e8f0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .toolbar {
+    position: relative; z-index: 40;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    min-height: 44px; padding: 6px 12px;
+    background: #0f172a; border-bottom: 1px solid #1e293b;
+    font-size: 13px;
   }
-  .topbar b { color: #fff; }
-  .topbar code { background: #1e293b; padding: 1px 6px; border-radius: 6px; color: #fcd34d; }
-  .cats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-  .cats a {
-    color: #e2e8f0; text-decoration: none; border: 1px solid #334155;
-    border-radius: 999px; padding: 2px 10px; background: #1e293b;
-  }
-  .cats a:hover, .scenarios button:hover, .scenarios button.active { border-color: #fcd34d; color: #fcd34d; }
-  .scenarios { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; max-height: 92px; overflow: auto; }
-  .scenarios button, #use-admin-token, #make-order {
+  .toolbar button, .scenario-panel button {
     color: #e2e8f0; border: 1px solid #334155; border-radius: 999px;
-    padding: 2px 10px; background: #1e293b; font: inherit; cursor: pointer;
+    padding: 3px 10px; background: #1e293b; font: inherit; cursor: pointer;
   }
-  #test-order { color: #fcd34d; }
-  .references-request-viewport {
-    top: var(--docs-topbar, 150px) !important;
-    height: calc(100% - var(--docs-topbar, 150px)) !important;
+  .toolbar button:hover, .scenario-panel button:hover, .scenario-panel button.active {
+    border-color: #fcd34d; color: #fcd34d;
   }
+  .toolbar code { color: #fcd34d; }
+  #status { color: #94a3b8; }
+  .scenario-panel {
+    display: none; position: absolute; top: 44px; left: 0; right: 0;
+    max-height: min(46vh, 360px); overflow: auto;
+    padding: 10px 12px 14px; background: #0f172a;
+    border-bottom: 1px solid #334155; box-shadow: 0 12px 30px rgba(0,0,0,.35);
+  }
+  .scenario-panel.open { display: block; }
+  .scenario-group { margin-top: 8px; }
+  .scenario-group b { display: block; margin-bottom: 6px; color: #fff; font-size: 12px; }
+  .scenario-group div { display: flex; flex-wrap: wrap; gap: 6px; }
+  #scalar-client { height: calc(100% - 45px); }
+  #boot-error { display: none; padding: 24px; }
+  dialog.scalar-dialog {
+    position: fixed !important;
+    inset: 0 !important;
+    display: flex !important; flex-direction: column !important;
+    width: 100vw !important; height: 100vh !important;
+    max-width: none !important; max-height: none !important;
+    margin: 0 !important; border: 0 !important; border-radius: 0 !important;
+  }
+  dialog.scalar-dialog::backdrop { background: transparent; }
+  dialog.scalar-dialog > .toolbar { flex: 0 0 auto; }
+  dialog.scalar-dialog > main {
+    flex: 1 1 0 !important; min-height: 0 !important;
+    height: auto !important; overflow: hidden !important;
+  }
+  .app-exit-button { display: none !important; }
 </style>
 </head>
 <body>
-<div class="topbar">
-  <b>Tes cepat:</b> klik skenario, lalu <b>Send</b>. Nilai sudah terisi.
-  Endpoint 🔒: klik <b>Pakai token admin</b> dulu.
-  Order tes: <code id="test-order">belum ada</code>
-  <div class="cats">
-    <a href="#tag-group/pelanggan">Pelanggan</a>
-    <a href="#tag-group/dashboard">Dashboard</a>
-    <a href="#tag-group/khusus-admin">Khusus Admin</a>
-    <a href="#tag-group/dokumentasi">Dokumentasi</a>
-    <button type="button" id="use-admin-token">Pakai token admin</button>
-    <button type="button" id="make-order">Buat order pending</button>
-  </div>
-  <div class="scenarios" id="scenarios"></div>
+<div class="toolbar">
+  <button type="button" id="toggle-scenarios">Tes cepat</button>
+  <button type="button" id="use-admin-token">Pakai token admin</button>
+  <button type="button" id="make-order">Buat order pending</button>
+  <span>Order tes: <code id="test-order">belum ada</code></span>
+  <span id="status">Memuat client...</span>
+  <div class="scenario-panel" id="scenario-panel"></div>
 </div>
-<script id="api-reference" data-url="/api/docs.yaml"></script>
-<script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
-<script>
+<div id="scalar-client"></div>
+<p id="boot-error">Client dokumentasi gagal dimuat. Muat ulang halaman.</p>
+<script type="module">
+import { createWorkspaceStore } from 'https://esm.sh/@scalar/workspace-store@0.81.2/client';
+import { createApiClientModal } from 'https://esm.sh/@scalar/api-client@3.33.1/modal';
+
 const scenarios = [
-  ['Login admin', '#tag/admin-auth/POST/api/admin/auth/login', 'post /api/admin/auth/login', 'Login admin', ''],
-  ['Login karyawan', '#tag/admin-auth/POST/api/admin/auth/login', 'post /api/admin/auth/login', 'Login karyawan', ''],
-  ['Password salah', '#tag/admin-auth/POST/api/admin/auth/login', 'post /api/admin/auth/login', 'Password salah', ''],
-  ['Daftar meja', '#tag/meja/GET/api/tables', 'get /api/tables', '', ''],
-  ['Meja A12', '#tag/meja/GET/api/tables/{code}', 'get /api/tables/{code}', '', 'A12'],
-  ['Meja B05', '#tag/meja/GET/api/tables/{code}', 'get /api/tables/{code}', '', 'B05'],
-  ['Take Away', '#tag/meja/GET/api/tables/{code}', 'get /api/tables/{code}', '', 'TAKEAWAY'],
-  ['Meja salah', '#tag/meja/GET/api/tables/{code}', 'get /api/tables/{code}', '', 'ZZ99'],
-  ['Menu', '#tag/menu-publik/GET/api/menu', 'get /api/menu', '', ''],
-  ['Detail menu', '#tag/menu-publik/GET/api/menu/{slug}', 'get /api/menu/{slug}', '', 'nasi-campur-bali-agung'],
-  ['Menu salah', '#tag/menu-publik/GET/api/menu/{slug}', 'get /api/menu/{slug}', '', 'menu-tidak-ada'],
-  ['Order dine-in', '#tag/order/POST/api/orders', 'post /api/orders', 'Makan di tempat', ''],
-  ['Order Take Away', '#tag/order/POST/api/orders', 'post /api/orders', 'Take Away', ''],
-  ['Order promo', '#tag/order/POST/api/orders', 'post /api/orders', 'Pakai promo HEMAT5K', ''],
-  ['Promo valid', '#tag/promo/POST/api/promo/validate', 'post /api/promo/validate', 'Promo valid', ''],
-  ['Promo kurang', '#tag/promo/POST/api/promo/validate', 'post /api/promo/validate', 'Subtotal di bawah minimum', ''],
-  ['QRIS', '#tag/payment/POST/api/payments/{orderNumber}', 'post /api/payments/{orderNumber}', 'QRIS langsung', 'ORDER'],
-  ['VA BCA', '#tag/payment/POST/api/payments/{orderNumber}', 'post /api/payments/{orderNumber}', 'VA BCA', 'ORDER'],
-  ['Bayar kasir', '#tag/payment/POST/api/payments/{orderNumber}', 'post /api/payments/{orderNumber}', 'Bayar di kasir', 'ORDER'],
-  ['Simulasi bayar', '#tag/payment/POST/api/payments/{orderNumber}/simulate', 'post /api/payments/{orderNumber}/simulate', 'Simulasi bayar', 'ORDER'],
-  ['Detail order', '#tag/order/GET/api/orders/{orderNumber}', 'get /api/orders/{orderNumber}', '', 'ORDER_OR_PAID'],
-  ['Buka shift', '#tag/shift/POST/api/admin/shifts/open', 'post /api/admin/shifts/open', 'Modal 50.000', ''],
-  ['Tutup kas pas', '#tag/shift/POST/api/admin/shifts/close', 'post /api/admin/shifts/close', 'Kas pas', ''],
-  ['Tutup ada selisih', '#tag/shift/POST/api/admin/shifts/close', 'post /api/admin/shifts/close', 'Ada selisih', ''],
-  ['Kas keluar', '#tag/shift/POST/api/admin/shifts/cash-movements', 'post /api/admin/shifts/cash-movements', 'Kas keluar', ''],
-  ['Kas masuk', '#tag/shift/POST/api/admin/shifts/cash-movements', 'post /api/admin/shifts/cash-movements', 'Kas masuk', ''],
-  ['Buka toko', '#tag/toko/PUT/api/admin/store/status', 'put /api/admin/store/status', 'Buka toko', ''],
-  ['Tutup toko', '#tag/toko/PUT/api/admin/store/status', 'put /api/admin/store/status', 'Tutup toko', ''],
-  ['Tandai lunas', '#tag/admin-order/PATCH/api/admin/orders/{orderNumber}/payment', 'patch /api/admin/orders/{orderNumber}/payment', 'Tandai lunas', 'ORDER'],
-  ['Batal pesanan', '#tag/admin-order/POST/api/admin/orders/{orderNumber}/cancel', 'post /api/admin/orders/{orderNumber}/cancel', 'Batal dengan alasan', 'ORDER']
+  ['Login', 'Login admin', '/api/admin/auth/login', 'post', 'admin', ''],
+  ['Login', 'Login karyawan', '/api/admin/auth/login', 'post', 'karyawan', ''],
+  ['Login', 'Password salah', '/api/admin/auth/login', 'post', 'salah', ''],
+  ['Meja', 'Daftar meja', '/api/tables', 'get', '', ''],
+  ['Meja', 'Meja A12', '/api/tables/{code}', 'get', 'meja', ''],
+  ['Meja', 'Meja B05', '/api/tables/{code}', 'get', 'mejaLain', ''],
+  ['Meja', 'Take Away', '/api/tables/{code}', 'get', 'takeAway', ''],
+  ['Meja', 'Meja salah', '/api/tables/{code}', 'get', 'salah', ''],
+  ['Menu', 'Menu', '/api/menu', 'get', '', ''],
+  ['Menu', 'Detail menu', '/api/menu/{slug}', 'get', 'ada', ''],
+  ['Menu', 'Menu salah', '/api/menu/{slug}', 'get', 'tidakAda', ''],
+  ['Order', 'Order dine-in', '/api/orders', 'post', 'dineIn', ''],
+  ['Order', 'Order Take Away', '/api/orders', 'post', 'takeAway', ''],
+  ['Order', 'Order promo', '/api/orders', 'post', 'promo', ''],
+  ['Order', 'Promo valid', '/api/promo/validate', 'post', 'valid', ''],
+  ['Order', 'Promo kurang', '/api/promo/validate', 'post', 'kurang', ''],
+  ['Bayar', 'QRIS', '/api/payments/{orderNumber}', 'post', 'qrisLangsung', 'ORDER'],
+  ['Bayar', 'VA BCA', '/api/payments/{orderNumber}', 'post', 'vaBca', 'ORDER'],
+  ['Bayar', 'Bayar kasir', '/api/payments/{orderNumber}', 'post', 'kasir', 'ORDER'],
+  ['Bayar', 'Simulasi bayar', '/api/payments/{orderNumber}/simulate', 'post', 'pay', 'ORDER'],
+  ['Bayar', 'Detail order', '/api/orders/{orderNumber}', 'get', '', 'ORDER_OR_PAID'],
+  ['Shift', 'Buka shift', '/api/admin/shifts/open', 'post', 'pagi', ''],
+  ['Shift', 'Tutup kas pas', '/api/admin/shifts/close', 'post', 'pas', ''],
+  ['Shift', 'Tutup ada selisih', '/api/admin/shifts/close', 'post', 'selisih', ''],
+  ['Shift', 'Kas keluar', '/api/admin/shifts/cash-movements', 'post', 'keluar', ''],
+  ['Shift', 'Kas masuk', '/api/admin/shifts/cash-movements', 'post', 'masuk', ''],
+  ['Toko', 'Buka toko', '/api/admin/store/status', 'put', 'buka', ''],
+  ['Toko', 'Tutup toko', '/api/admin/store/status', 'put', 'tutup', ''],
+  ['Toko', 'Tandai lunas', '/api/admin/orders/{orderNumber}/payment', 'patch', 'paid', 'ORDER'],
+  ['Toko', 'Batal pesanan', '/api/admin/orders/{orderNumber}/cancel', 'post', 'denganAlasan', 'ORDER']
 ];
+
+let modal = null;
 let runId = 0;
 let adminToken = sessionStorage.getItem('mejaku_docs_token') || '';
 let pendingOrder = sessionStorage.getItem('mejaku_docs_order') || '';
+
 function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
-function buttons() { return [...document.querySelectorAll('button')]; }
 function labelOf(el) { return (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim(); }
-function showOrder() {
-  document.getElementById('test-order').textContent = pendingOrder || 'belum ada';
+function setStatus(text) { document.getElementById('status').textContent = text; }
+function showOrder() { document.getElementById('test-order').textContent = pendingOrder || 'belum ada'; }
+function clientRoot() { return document.querySelector('dialog.scalar-dialog') || document.body; }
+function placeToolbar() {
+  const toolbar = document.querySelector('.toolbar');
+  const dialog = document.querySelector('dialog.scalar-dialog');
+  if (dialog && toolbar && toolbar.parentElement !== dialog) dialog.prepend(toolbar);
 }
-function syncTopbar() {
-  document.documentElement.style.setProperty('--docs-topbar', document.querySelector('.topbar').offsetHeight + 'px');
-}
-function placeTopbar() {
-  const topbar = document.querySelector('.topbar');
-  const dialog = [...document.querySelectorAll('dialog')].find(el => el.open);
-  if (dialog) {
-    if (topbar.parentElement !== dialog) dialog.prepend(topbar);
-  } else if (topbar.parentElement !== document.body) {
-    document.body.prepend(topbar);
-  }
-  syncTopbar();
-}
-async function closeClient() {
-  const topbar = document.querySelector('.topbar');
-  if (topbar.parentElement !== document.body) document.body.prepend(topbar);
-  const close = buttons().find(el => labelOf(el).includes('Close Client'));
-  if (close) { close.click(); await sleep(250); }
-}
-async function revealOperation(hash, methodPath, current) {
-  const tag = hash.split('/')[1];
-  let link = [...document.querySelectorAll('a')].find(el => el.getAttribute('href') === hash);
-  if (!link && tag) {
-    const tagLink = [...document.querySelectorAll('a')].find(el => el.getAttribute('href') === '#tag/' + tag);
-    if (tagLink) tagLink.click();
-    else {
-      const group = hash.includes('/admin/') || ['toko', 'shift', 'statistik', 'admin-auth', 'admin-order', 'admin-pembayaran', 'admin-meja', 'admin-menu', 'laporan-karyawan'].includes(tag)
-        ? '#tag-group/dashboard'
-        : '#tag-group/pelanggan';
-      const groupLink = [...document.querySelectorAll('a')].find(el => el.getAttribute('href') === group);
-      if (groupLink) groupLink.click();
-      await sleep(200);
-      const opened = [...document.querySelectorAll('a')].find(el => el.getAttribute('href') === '#tag/' + tag);
-      if (opened) opened.click();
+
+function renderScenarios() {
+  const panel = document.getElementById('scenario-panel');
+  const groups = [];
+  scenarios.forEach((item, index) => {
+    let group = groups.find(entry => entry.name === item[0]);
+    if (!group) {
+      group = { name: item[0], items: [] };
+      groups.push(group);
     }
-    await sleep(200);
-    link = [...document.querySelectorAll('a')].find(el => el.getAttribute('href') === hash);
-  }
-  if (link) link.click();
-  for (let i = 0; i < 30; i++) {
-    if (current !== runId) return false;
-    const button = buttons().find(el => labelOf(el).includes('Test Request') && labelOf(el).includes(methodPath));
-    if (button) {
-      button.scrollIntoView({ block: 'center' });
-      return true;
-    }
-    const id = hash.replace(/^#/, '');
-    const node = [...document.querySelectorAll('[id]')].find(el => el.id.endsWith(id))
-      || document.getElementById('api-1/tag/' + (hash.split('/')[1] || ''));
-    if (node) node.scrollIntoView({ block: 'center' });
-    else if (link) link.click();
-    await sleep(150);
-  }
-  return false;
+    group.items.push({ item, index });
+  });
+  panel.innerHTML = groups.map(group =>
+    '<div class="scenario-group"><b>' + group.name + '</b><div>' +
+    group.items.map(entry => '<button type="button" data-i="' + entry.index + '">' + entry.item[1] + '</button>').join('') +
+    '</div></div>'
+  ).join('');
 }
-async function openTest(methodPath, current) {
-  for (let i = 0; i < 24; i++) {
-    if (current !== runId) return false;
-    const button = buttons().find(el => labelOf(el).includes('Test Request') && labelOf(el).includes(methodPath));
-    if (button) { button.click(); return true; }
-    await sleep(200);
-  }
-  return false;
-}
-async function chooseExample(name, current) {
-  if (!name) return;
-  for (let i = 0; i < 12; i++) {
-    if (current !== runId) return;
-    const picker = buttons().find(el => labelOf(el).startsWith('Request example'));
-    if (picker) {
-      if (!labelOf(picker).includes(name)) {
-        picker.click();
-        await sleep(200);
-        const option = [...document.querySelectorAll('button, [role="menuitem"], [role="option"], [role="menuitemradio"]')]
-          .filter(el => !el.closest('.topbar'))
-          .find(el => labelOf(el) === name || labelOf(el).endsWith(': ' + name) || labelOf(el).includes(name));
-        if (option) option.click();
-      }
-      return;
-    }
-    await sleep(200);
-  }
-}
+
 function setNativeValue(el, value) {
   const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
   const setter = Object.getOwnPropertyDescriptor(proto, 'value') && Object.getOwnPropertyDescriptor(proto, 'value').set;
@@ -195,12 +157,13 @@ function setNativeValue(el, value) {
   el.dispatchEvent(new Event('input', { bubbles: true }));
   el.dispatchEvent(new Event('change', { bubbles: true }));
 }
+
 async function fillClientValue(param, value, current) {
-  if (!value) return;
+  if (!param || !value) return;
   for (let i = 0; i < 12; i++) {
     if (current !== runId) return;
-    const client = [...document.querySelectorAll('dialog')].find(el => el.open) || document.body;
-    const row = [...client.querySelectorAll('tr, [role="row"]')].find(el => (el.innerText || '').includes(param));
+    const root = clientRoot();
+    const row = [...root.querySelectorAll('tr, [role="row"]')].find(el => (el.innerText || '').includes(param));
     const field = row && [...row.querySelectorAll('input[type="text"], textarea')]
       .find(el => (el.placeholder || '') === 'Value' || el.type === 'text');
     if (field) {
@@ -215,13 +178,14 @@ async function fillClientValue(param, value, current) {
       valueButton.click();
       await sleep(200);
       const add = [...document.querySelectorAll('[role="menuitem"], button')]
-        .filter(el => !el.closest('.topbar'))
+        .filter(el => !el.closest('.toolbar'))
         .find(el => labelOf(el) === 'Add value');
       if (add) add.click();
     }
     await sleep(200);
   }
 }
+
 async function createPendingOrder() {
   const response = await fetch('/api/orders', {
     method: 'POST',
@@ -240,6 +204,7 @@ async function createPendingOrder() {
   showOrder();
   return number;
 }
+
 async function resolvePath(kind) {
   if (kind === 'ORDER') {
     if (pendingOrder) {
@@ -252,19 +217,19 @@ async function resolvePath(kind) {
   if (kind === 'ORDER_OR_PAID') return pendingOrder || 'MJK-47300-FZ';
   return kind;
 }
+
 async function applyToken() {
   if (!adminToken) return false;
-  const dialog = [...document.querySelectorAll('dialog')].find(el => el.open);
-  if (!dialog) return false;
-  const authButton = [...dialog.querySelectorAll('button')].find(el => labelOf(el).startsWith('Authentication'));
+  const root = clientRoot();
+  const authButton = [...root.querySelectorAll('button')].find(el => labelOf(el).startsWith('Authentication'));
   if (authButton && authButton.getAttribute('aria-expanded') === 'false') {
     authButton.click();
     await sleep(200);
   }
-  const selected = (dialog.innerText || '').includes('bearerAuth');
+  const selected = (root.innerText || '').includes('bearerAuth');
   if (!selected) {
-    const picker = [...dialog.querySelectorAll('button')].find(el => labelOf(el).includes('Select Auth Type'));
-    if (picker) {
+    const picker = [...root.querySelectorAll('button')].find(el => labelOf(el).includes('Select Auth Type') || labelOf(el).includes('bearerAuth'));
+    if (picker && !labelOf(picker).includes('bearerAuth')) {
       picker.click();
       await sleep(200);
       const bearer = [...document.querySelectorAll('button, [role="option"], [role="menuitem"], div')]
@@ -273,38 +238,56 @@ async function applyToken() {
       await sleep(200);
     }
   }
-  const input = [...dialog.querySelectorAll('input')].find(el => (el.placeholder || '') === 'Token');
+  const input = [...root.querySelectorAll('input')].find(el => (el.placeholder || '') === 'Token' || (el.getAttribute('aria-label') || '') === 'Token');
   if (!input) return false;
   setNativeValue(input, adminToken);
   return true;
 }
-document.getElementById('scenarios').innerHTML = scenarios.map((item, index) =>
-  '<button type="button" data-i="' + index + '">' + item[0] + '</button>'
-).join('');
-document.getElementById('scenarios').addEventListener('click', async (event) => {
-  const button = event.target.closest('button');
-  if (!button) return;
-  const current = ++runId;
-  const item = scenarios[Number(button.dataset.i)];
-  document.querySelectorAll('#scenarios button').forEach(el => el.classList.remove('active'));
-  button.classList.add('active');
-  try {
-    await closeClient();
-    if (current !== runId) return;
-    location.hash = item[1];
-    await revealOperation(item[1], item[2], current);
-    await chooseExample(item[3], current);
-    if (current !== runId) return;
-    const pathValue = await resolvePath(item[4]);
-    if (current !== runId) return;
-    await openTest(item[2], current);
-    if (current !== runId) return;
-    const param = item[2].includes('{code}') ? 'code' : item[2].includes('{slug}') ? 'slug' : item[2].includes('{orderNumber}') ? 'orderNumber' : '';
-    await fillClientValue(param, pathValue, current);
-    await applyToken();
-  } catch (error) {
-    document.getElementById('test-order').textContent = error.message || 'gagal';
+
+async function openSidebar() {
+  for (let i = 0; i < 10; i++) {
+    const show = [...document.querySelectorAll('button')].find(el => labelOf(el) === 'Show sidebar');
+    if (show) { show.click(); return; }
+    if ([...document.querySelectorAll('button')].some(el => labelOf(el) === 'Hide sidebar')) return;
+    await sleep(150);
   }
+}
+
+async function runScenario(index) {
+  const current = ++runId;
+  const item = scenarios[index];
+  document.querySelectorAll('#scenario-panel button').forEach(el => el.classList.remove('active'));
+  const active = document.querySelector('#scenario-panel button[data-i="' + index + '"]');
+  if (active) active.classList.add('active');
+  document.getElementById('scenario-panel').classList.remove('open');
+  setStatus('Membuka ' + item[1] + '...');
+  try {
+    const payload = { path: item[2], method: item[3] };
+    if (item[4]) payload.example = item[4];
+    modal.route(payload);
+    await sleep(350);
+    if (current !== runId) return;
+    if (item[5]) {
+      const pathValue = await resolvePath(item[5]);
+      if (current !== runId) return;
+      await fillClientValue('orderNumber', pathValue, current);
+    }
+    if (item[2].startsWith('/api/admin/') && !item[2].includes('/auth/login')) await applyToken();
+    setStatus(item[1] + ' siap. Klik Send.');
+  } catch (error) {
+    setStatus(error.message || 'Gagal membuka skenario');
+  }
+}
+
+renderScenarios();
+showOrder();
+
+document.getElementById('toggle-scenarios').addEventListener('click', () => {
+  document.getElementById('scenario-panel').classList.toggle('open');
+});
+document.getElementById('scenario-panel').addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (button) runScenario(Number(button.dataset.i));
 });
 document.getElementById('make-order').addEventListener('click', async (event) => {
   const button = event.currentTarget;
@@ -332,21 +315,35 @@ document.getElementById('use-admin-token').addEventListener('click', async (even
     sessionStorage.setItem('mejaku_docs_token', token);
     const applied = await applyToken();
     if (navigator.clipboard) navigator.clipboard.writeText(token).catch(() => {});
-    button.textContent = applied ? 'Token admin terpasang' : 'Token siap, buka Test Request lalu klik lagi';
+    button.textContent = applied ? 'Token admin terpasang' : 'Token siap';
   } catch (error) {
     button.textContent = 'Gagal ambil token';
   }
 });
-showOrder();
-syncTopbar();
-window.addEventListener('resize', syncTopbar);
-setInterval(placeTopbar, 250);
+
+try {
+  const workspaceStore = createWorkspaceStore();
+  await workspaceStore.addDocument({ name: 'mejaku', url: '/api/docs.json' });
+  modal = createApiClientModal({
+    el: document.getElementById('scalar-client'),
+    workspaceStore,
+    options: { hideClientButton: true },
+  });
+  modal.open({ path: '/api/menu', method: 'get' });
+  placeToolbar();
+  setInterval(placeToolbar, 300);
+  await openSidebar();
+  setStatus('Pilih endpoint di kiri. Scroll hanya di halaman itu.');
+} catch (error) {
+  document.getElementById('boot-error').style.display = 'block';
+  setStatus(error.message || 'Gagal memuat client');
+}
 </script>
 </body>
 </html>
 HTML;
 
-        return response($html)->header('Content-Type', 'text/html');
+        return response($html)->header('Content-Type', 'text/html; charset=utf-8');
     }
 
     public function yaml(): Response
