@@ -35,6 +35,12 @@ class DemoDataSeeder extends Seeder
      */
     public function run(): void
     {
+        if (Merchant::query()->exists()) {
+            $this->command?->info('Data demo sudah ada, DemoDataSeeder dilewati.');
+
+            return;
+        }
+
         $now = Carbon::now();
 
         // =============================================
