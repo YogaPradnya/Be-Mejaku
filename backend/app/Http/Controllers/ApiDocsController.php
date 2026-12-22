@@ -40,7 +40,7 @@ class ApiDocsController extends Controller
   .toolbar code { color: #fcd34d; }
   #status { color: #94a3b8; }
   .scenario-panel {
-    display: none; position: absolute; top: 44px; left: 0; right: 0;
+    display: none; position: absolute; top: 100%; left: 0; right: 0;
     max-height: min(46vh, 360px); overflow: auto;
     padding: 10px 12px 14px; background: #0f172a;
     border-bottom: 1px solid #334155; box-shadow: 0 12px 30px rgba(0,0,0,.35);
@@ -51,7 +51,10 @@ class ApiDocsController extends Controller
   .scenario-group div { display: flex; flex-wrap: wrap; gap: 6px; }
   #scalar-client { height: calc(100% - 45px); }
   #boot-error { display: none; padding: 24px; }
-  dialog.scalar-dialog {
+  dialog.scalar-dialog:not([open]) {
+    display: none !important;
+  }
+  dialog.scalar-client--open[open] {
     position: fixed !important;
     inset: 0 !important;
     display: flex !important; flex-direction: column !important;
@@ -59,13 +62,16 @@ class ApiDocsController extends Controller
     max-width: none !important; max-height: none !important;
     margin: 0 !important; border: 0 !important; border-radius: 0 !important;
   }
-  dialog.scalar-dialog::backdrop { background: transparent; }
-  dialog.scalar-dialog > .toolbar { flex: 0 0 auto; }
-  dialog.scalar-dialog > main {
+  dialog.scalar-client--open[open]::backdrop { background: transparent; }
+  dialog.scalar-client--open[open] > .toolbar { flex: 0 0 auto; }
+  dialog.scalar-client--open[open] > main {
     flex: 1 1 0 !important; min-height: 0 !important;
     height: auto !important; overflow: hidden !important;
   }
   .app-exit-button { display: none !important; }
+  button.scalar-sidebar-toggle--overlay {
+    top: calc(var(--docs-toolbar-height, 52px) + 8px) !important;
+  }
 </style>
 </head>
 <body>
@@ -125,11 +131,17 @@ function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 function labelOf(el) { return (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim(); }
 function setStatus(text) { document.getElementById('status').textContent = text; }
 function showOrder() { document.getElementById('test-order').textContent = pendingOrder || 'belum ada'; }
-function clientRoot() { return document.querySelector('dialog.scalar-dialog') || document.body; }
+function clientDialog() {
+  return document.querySelector('dialog.scalar-client--open[open]')
+    || [...document.querySelectorAll('dialog')].find(el => el.open)
+    || null;
+}
+function clientRoot() { return clientDialog() || document.body; }
 function placeToolbar() {
   const toolbar = document.querySelector('.toolbar');
-  const dialog = document.querySelector('dialog.scalar-dialog');
+  const dialog = clientDialog();
   if (dialog && toolbar && toolbar.parentElement !== dialog) dialog.prepend(toolbar);
+  if (toolbar) document.documentElement.style.setProperty('--docs-toolbar-height', toolbar.offsetHeight + 'px');
 }
 
 function renderScenarios() {
@@ -158,32 +170,70 @@ function setNativeValue(el, value) {
   el.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
+function pathRow(param) {
+  const root = clientRoot();
+  return [...root.querySelectorAll('tr, [role="row"]')].find(el => (el.innerText || '').includes(param));
+}
+function pathField(row) {
+  return row && [...row.querySelectorAll('input[type="text"], textarea')]
+    .find(el => (el.placeholder || '') === 'Value' || el.type === 'text');
+}
+function pathButton(row) {
+  return row && [...row.querySelectorAll('button')].find(el => labelOf(el) && !/more information|enabled/i.test(labelOf(el)));
+}
+function currentPathValue(param) {
+  const row = pathRow(param);
+  const field = pathField(row);
+  if (field && field.value) return field.value.trim();
+  const button = pathButton(row);
+  return button ? labelOf(button) : '';
+}
+function addValueItem() {
+  return [...document.querySelectorAll('[role="menuitem"], button')]
+    .filter(el => !el.closest('.toolbar'))
+    .find(el => labelOf(el) === 'Add value' && el.getBoundingClientRect().height > 0);
+}
+
 async function fillClientValue(param, value, current) {
-  if (!param || !value) return;
-  for (let i = 0; i < 12; i++) {
-    if (current !== runId) return;
-    const root = clientRoot();
-    const row = [...root.querySelectorAll('tr, [role="row"]')].find(el => (el.innerText || '').includes(param));
-    const field = row && [...row.querySelectorAll('input[type="text"], textarea')]
-      .find(el => (el.placeholder || '') === 'Value' || el.type === 'text');
+  if (!param || !value) return false;
+  for (let i = 0; i < 16; i++) {
+    if (current !== runId) return false;
+    if (currentPathValue(param) === value) return true;
+    const row = pathRow(param);
+    const field = pathField(row);
     if (field) {
       setNativeValue(field, value);
       field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       field.blur();
-      return;
+      await sleep(120);
+      if (currentPathValue(param) === value) return true;
     }
-    const valueButton = row && [...row.querySelectorAll('button')].find(el => labelOf(el) && !/more information|enabled/i.test(labelOf(el)));
-    if (valueButton && labelOf(valueButton) === value) return;
-    if (valueButton) {
+    const valueButton = pathButton(row);
+    if (valueButton && !addValueItem()) {
       valueButton.click();
-      await sleep(200);
-      const add = [...document.querySelectorAll('[role="menuitem"], button')]
-        .filter(el => !el.closest('.toolbar'))
-        .find(el => labelOf(el) === 'Add value');
-      if (add) add.click();
+      for (let wait = 0; wait < 8 && !addValueItem() && !pathField(pathRow(param)); wait++) await sleep(80);
     }
-    await sleep(200);
+    const add = addValueItem();
+    if (add) add.click();
+    await sleep(120);
   }
+  return currentPathValue(param) === value;
+}
+
+async function holdClientValue(param, value, current) {
+  let stable = 0;
+  for (let i = 0; i < 18; i++) {
+    if (current !== runId) return false;
+    if (currentPathValue(param) === value) {
+      stable += 1;
+      if (stable >= 4) return true;
+    } else {
+      stable = 0;
+      await fillClientValue(param, value, current);
+    }
+    await sleep(150);
+  }
+  return currentPathValue(param) === value;
 }
 
 async function createPendingOrder() {
@@ -270,7 +320,9 @@ async function runScenario(index) {
     if (item[5]) {
       const pathValue = await resolvePath(item[5]);
       if (current !== runId) return;
-      await fillClientValue('orderNumber', pathValue, current);
+      const filled = await holdClientValue('orderNumber', pathValue, current);
+      if (current !== runId) return;
+      if (!filled) throw new Error('Nomor order belum terpasang');
     }
     if (item[2].startsWith('/api/admin/') && !item[2].includes('/auth/login')) await applyToken();
     setStatus(item[1] + ' siap. Klik Send.');
