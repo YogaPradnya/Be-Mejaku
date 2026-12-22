@@ -13,7 +13,9 @@ class ApiDocsTest extends TestCase
     {
         $this->get('/api/docs')
             ->assertStatus(200)
-            ->assertSee('api-reference', false);
+            ->assertSee('api-reference', false)
+            ->assertSee('Pelanggan', false)
+            ->assertSee('Khusus Admin', false);
     }
 
     public function test_docs_yaml_valid(): void
@@ -40,5 +42,10 @@ class ApiDocsTest extends TestCase
             $this->assertContains($path, $paths);
         }
         $this->assertSame('take_away', $res->json('components.schemas.OrderCreateRequest.properties.delivery_type.enum.2'));
+        $this->assertSame('Pelanggan', $res->json('x-tagGroups.0.name'));
+        $this->assertSame('Statistik', $res->json('paths./api/admin/stats.get.tags.0'));
+        $this->assertSame('Admin Menu', $res->json('paths./api/admin/menu.get.tags.0'));
+        $this->assertSame('Laporan Keuangan', $res->json('paths./api/admin/reports/daily.get.tags.0'));
+        $this->assertSame('Laporan Karyawan', $res->json('paths./api/admin/employee-report.get.tags.0'));
     }
 }

@@ -27,6 +27,12 @@ class ApiDocsController extends Controller
   }
   .topbar b { color: #fff; }
   .topbar code { background: #1e293b; padding: 1px 6px; border-radius: 6px; color: #fcd34d; }
+  .cats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .cats a {
+    color: #e2e8f0; text-decoration: none; border: 1px solid #334155;
+    border-radius: 999px; padding: 2px 10px; background: #1e293b;
+  }
+  .cats a:hover { border-color: #fcd34d; color: #fcd34d; }
 </style>
 </head>
 <body>
@@ -36,6 +42,12 @@ class ApiDocsController extends Controller
   &nbsp;3) Klik <b>Try It / Send</b> di tiap endpoint.
   &nbsp;Dine-in butuh <code>table_code</code> (cth: <code>A12</code>); Take Away pakai <code>delivery_type=take_away</code> + <code>customer_name</code>.
   &nbsp;Header <code>X-Idempotency-Key</code> opsional. Karyawan wajib buka shift dulu.
+  <div class="cats">
+    <a href="#tag-group/pelanggan">Pelanggan</a>
+    <a href="#tag-group/dashboard">Dashboard</a>
+    <a href="#tag-group/khusus-admin">Khusus Admin</a>
+    <a href="#tag-group/dokumentasi">Dokumentasi</a>
+  </div>
 </div>
 <script id="api-reference" data-url="/api/docs.yaml"></script>
 <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>

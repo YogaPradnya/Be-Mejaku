@@ -14,7 +14,7 @@ info:
     - Ada dua role: `admin` dan `karyawan`. Karyawan wajib membuka shift (`POST /api/admin/shifts/open`) sebelum memakai fitur dashboard; bila belum, API membalas `403` dengan `code: SHIFT_REQUIRED`. Admin dikecualikan dari kewajiban ini.
     - Hanya satu shift yang boleh aktif pada satu waktu. Data pesanan, pembayaran, dan laporan karyawan dibatasi ke shift miliknya; admin melihat semua.
     - Endpoint bertanda **Khusus admin** membalas `403` bila dipanggil karyawan: kelola menu (tulis), promo, merchant (tulis), akun karyawan, dan laporan keuangan.
-  version: 1.2.0
+  version: 1.3.0
 servers:
   - url: /
     description: Same origin (untuk Try It di browser, disarankan)
@@ -38,21 +38,42 @@ tags:
   - name: Chat
     description: Chatbot Groq AI
   - name: Admin Auth
-    description: Login JWT → pakai untuk semua /api/admin/*
+    description: Login JWT untuk dashboard
+  - name: Statistik
+    description: Statistik ringkas (perlu Bearer)
+  - name: Toko
+    description: Status buka/tutup toko (perlu Bearer)
   - name: Admin Order
-    description: Kelola pesanan (perlu Bearer)
-  - name: Admin Katalog
-    description: Meja, promo, menu, merchant (perlu Bearer)
-  - name: Admin Lainnya
-    description: Statistik, toko, rekap (perlu Bearer)
+    description: Kelola pesanan dapur dan kasir (perlu Bearer)
+  - name: Admin Pembayaran
+    description: Rekap pembayaran (perlu Bearer)
+  - name: Admin Meja
+    description: Kelola meja dan QR (perlu Bearer)
+  - name: Admin Menu
+    description: Stok dan kelola menu (tulis khusus admin)
   - name: Shift
     description: Buka/tutup shift kasir, kas masuk/keluar, riwayat shift (perlu Bearer)
-  - name: Laporan
-    description: Laporan keuangan harian & bulanan (khusus admin), laporan karyawan
+  - name: Laporan Karyawan
+    description: Rekap shift milik karyawan (perlu Bearer)
+  - name: Laporan Keuangan
+    description: Laporan harian dan bulanan beserta unduhan CSV (khusus admin)
+  - name: Admin Promo
+    description: Kelola kode promo (khusus admin)
+  - name: Admin Merchant
+    description: Kelola data toko (tulis khusus admin)
   - name: Akun Karyawan
     description: Kelola akun admin & karyawan (khusus admin)
   - name: Dokumentasi
     description: Halaman docs dan spesifikasi OpenAPI (publik)
+x-tagGroups:
+  - name: Pelanggan
+    tags: [Menu Publik, Meja, Order, Payment, Midtrans, Promo, Chat]
+  - name: Dashboard
+    tags: [Admin Auth, Statistik, Toko, Admin Order, Admin Pembayaran, Admin Meja, Admin Menu, Shift, Laporan Karyawan]
+  - name: Khusus Admin
+    tags: [Laporan Keuangan, Admin Promo, Admin Merchant, Akun Karyawan]
+  - name: Dokumentasi
+    tags: [Dokumentasi]
 components:
   securitySchemes:
     bearerAuth:
@@ -683,7 +704,7 @@ paths:
   /api/admin/stats:
     get:
       operationId: adminStats
-      tags: [Admin Lainnya]
+      tags: [Statistik]
       summary: Statistik dashboard (?date=YYYY-MM-DD)
       description: Karyawan wajib shift aktif (403 SHIFT_REQUIRED). Admin dikecualikan.
       security: [{ bearerAuth: [] }]
@@ -701,7 +722,7 @@ paths:
   /api/admin/store/status:
     get:
       operationId: getStoreStatus
-      tags: [Admin Lainnya]
+      tags: [Toko]
       summary: Status buka/tutup toko
       description: Karyawan wajib shift aktif (403 SHIFT_REQUIRED). Admin dikecualikan.
       security: [{ bearerAuth: [] }]
@@ -709,7 +730,7 @@ paths:
         '200': { description: "is_open" }
     put:
       operationId: updateStoreStatus
-      tags: [Admin Lainnya]
+      tags: [Toko]
       summary: Ubah status toko
       description: Karyawan wajib shift aktif (403 SHIFT_REQUIRED). Admin dikecualikan.
       security: [{ bearerAuth: [] }]
@@ -727,7 +748,7 @@ paths:
   /api/admin/payments:
     get:
       operationId: adminPayments
-      tags: [Admin Lainnya]
+      tags: [Admin Pembayaran]
       summary: Rekap pembayaran (?status,method,date,search)
       description: Karyawan wajib shift aktif dan hanya melihat pembayaran shift miliknya. Admin melihat semua.
       security: [{ bearerAuth: [] }]
@@ -863,7 +884,7 @@ paths:
   /api/admin/tables:
     get:
       operationId: adminListTables
-      tags: [Admin Katalog]
+      tags: [Admin Meja]
       summary: Daftar meja
       description: Karyawan wajib shift aktif (403 SHIFT_REQUIRED). Admin dikecualikan.
       security: [{ bearerAuth: [] }]
@@ -871,7 +892,7 @@ paths:
         '200': { description: "Daftar meja" }
     post:
       operationId: adminCreateTable
-      tags: [Admin Katalog]
+      tags: [Admin Meja]
       summary: Tambah meja (kode unik, otomatis uppercase)
       description: Karyawan wajib shift aktif (403 SHIFT_REQUIRED). Admin dikecualikan.
       security: [{ bearerAuth: [] }]
@@ -891,7 +912,7 @@ paths:
   /api/admin/tables/{id}:
     get:
       operationId: adminShowTable
-      tags: [Admin Katalog]
+      tags: [Admin Meja]
       summary: Detail meja
       security: [{ bearerAuth: [] }]
       parameters:
@@ -903,7 +924,7 @@ paths:
         '200': { description: "Detail meja" }
     put:
       operationId: adminUpdateTable
-      tags: [Admin Katalog]
+      tags: [Admin Meja]
       summary: Ubah meja
       security: [{ bearerAuth: [] }]
       parameters:
@@ -925,7 +946,7 @@ paths:
         '200': { description: "Diperbarui" }
     delete:
       operationId: adminDeleteTable
-      tags: [Admin Katalog]
+      tags: [Admin Meja]
       summary: Hapus meja (ditolak bila ada order aktif)
       security: [{ bearerAuth: [] }]
       parameters:
@@ -943,7 +964,7 @@ paths:
   /api/admin/tables/{id}/toggle:
     patch:
       operationId: adminToggleTable
-      tags: [Admin Katalog]
+      tags: [Admin Meja]
       summary: Aktif/nonaktif meja
       security: [{ bearerAuth: [] }]
       parameters:
@@ -956,7 +977,7 @@ paths:
   /api/admin/promos:
     get:
       operationId: adminListPromos
-      tags: [Admin Katalog]
+      tags: [Admin Promo]
       summary: Daftar promo
       description: Khusus admin. Karyawan mendapat 403.
       security: [{ bearerAuth: [] }]
@@ -964,7 +985,7 @@ paths:
         '200': { description: "Daftar promo" }
     post:
       operationId: adminCreatePromo
-      tags: [Admin Katalog]
+      tags: [Admin Promo]
       summary: Tambah promo (percentage 1-100 / fixed)
       description: Khusus admin. Karyawan mendapat 403.
       security: [{ bearerAuth: [] }]
@@ -989,7 +1010,7 @@ paths:
   /api/admin/promos/{id}:
     get:
       operationId: adminShowPromo
-      tags: [Admin Katalog]
+      tags: [Admin Promo]
       summary: Detail promo
       security: [{ bearerAuth: [] }]
       parameters:
@@ -1001,7 +1022,7 @@ paths:
         '200': { description: "Detail promo" }
     put:
       operationId: adminUpdatePromo
-      tags: [Admin Katalog]
+      tags: [Admin Promo]
       summary: Ubah promo
       security: [{ bearerAuth: [] }]
       parameters:
@@ -1022,7 +1043,7 @@ paths:
         '200': { description: "Diperbarui" }
     delete:
       operationId: adminDeletePromo
-      tags: [Admin Katalog]
+      tags: [Admin Promo]
       summary: Hapus promo permanen
       security: [{ bearerAuth: [] }]
       parameters:
@@ -1035,7 +1056,7 @@ paths:
   /api/admin/menu:
     get:
       operationId: adminListMenu
-      tags: [Admin Katalog]
+      tags: [Admin Menu]
       summary: Daftar menu (?search,is_available,merchant_id,per_page)
       description: Karyawan wajib shift aktif. Membaca menu boleh untuk semua role (halaman stok & pesanan kasir).
       security: [{ bearerAuth: [] }]
@@ -1053,7 +1074,7 @@ paths:
         '200': { description: "Daftar menu + meta" }
     post:
       operationId: adminCreateMenu
-      tags: [Admin Katalog]
+      tags: [Admin Menu]
       summary: Tambah menu (merchant otomatis = satu-satunya)
       description: Khusus admin. Karyawan mendapat 403.
       security: [{ bearerAuth: [] }]
@@ -1085,7 +1106,7 @@ paths:
   /api/admin/menu/upload-image:
     post:
       operationId: adminUploadMenuImage
-      tags: [Admin Katalog]
+      tags: [Admin Menu]
       summary: Upload foto menu ke Cloudinary (multipart)
       description: Khusus admin. Di Scalar pilih Body → form-data → field image (file jpg/jpeg/png/webp, maks 5 MB). Response berisi url + public_id untuk dipakai di POST /api/admin/menu.
       security: [{ bearerAuth: [] }]
@@ -1108,7 +1129,7 @@ paths:
   /api/admin/menu/{id}:
     get:
       operationId: adminShowMenu
-      tags: [Admin Katalog]
+      tags: [Admin Menu]
       summary: Detail menu admin
       security: [{ bearerAuth: [] }]
       parameters:
@@ -1120,7 +1141,7 @@ paths:
         '200': { description: "Detail menu" }
     put:
       operationId: adminUpdateMenu
-      tags: [Admin Katalog]
+      tags: [Admin Menu]
       summary: Ubah menu (portions/addons dikirim = replace penuh)
       description: Khusus admin. Karyawan mendapat 403.
       security: [{ bearerAuth: [] }]
@@ -1148,7 +1169,7 @@ paths:
         '200': { description: "Diperbarui" }
     delete:
       operationId: adminDeleteMenu
-      tags: [Admin Katalog]
+      tags: [Admin Menu]
       summary: Soft delete (is_available=false); ?force=1 permanen
       description: Khusus admin. Hapus permanen ditolak (409) bila menu sudah pernah dipesan.
       security: [{ bearerAuth: [] }]
@@ -1165,7 +1186,7 @@ paths:
   /api/admin/menu/{id}/toggle:
     patch:
       operationId: adminToggleMenu
-      tags: [Admin Katalog]
+      tags: [Admin Menu]
       summary: Tampilkan/sembunyikan menu
       description: Khusus admin. Karyawan mendapat 403.
       security: [{ bearerAuth: [] }]
@@ -1179,7 +1200,7 @@ paths:
   /api/admin/merchants:
     get:
       operationId: adminListMerchants
-      tags: [Admin Katalog]
+      tags: [Admin Merchant]
       summary: Daftar merchant (konsep 1 merchant)
       description: Karyawan wajib shift aktif. Membaca merchant boleh untuk semua role.
       security: [{ bearerAuth: [] }]
@@ -1187,7 +1208,7 @@ paths:
         '200': { description: "Daftar merchant" }
     post:
       operationId: adminCreateMerchant
-      tags: [Admin Katalog]
+      tags: [Admin Merchant]
       summary: Tambah merchant (ditolak 409 bila sudah ada 1)
       description: Khusus admin. Karyawan mendapat 403.
       security: [{ bearerAuth: [] }]
@@ -1210,7 +1231,7 @@ paths:
   /api/admin/merchants/{id}:
     get:
       operationId: adminShowMerchant
-      tags: [Admin Katalog]
+      tags: [Admin Merchant]
       summary: Detail merchant
       security: [{ bearerAuth: [] }]
       parameters:
@@ -1222,7 +1243,7 @@ paths:
         '200': { description: "Detail merchant" }
     put:
       operationId: adminUpdateMerchant
-      tags: [Admin Katalog]
+      tags: [Admin Merchant]
       summary: Ubah merchant
       description: Khusus admin. Karyawan mendapat 403.
       security: [{ bearerAuth: [] }]
@@ -1243,7 +1264,7 @@ paths:
         '200': { description: "Diperbarui" }
     delete:
       operationId: adminDeleteMerchant
-      tags: [Admin Katalog]
+      tags: [Admin Merchant]
       summary: Hapus merchant (?force=1 bila masih punya menu)
       description: Khusus admin. Karyawan mendapat 403.
       security: [{ bearerAuth: [] }]
@@ -1411,7 +1432,7 @@ paths:
   /api/admin/employee-report:
     get:
       operationId: employeeReport
-      tags: [Laporan]
+      tags: [Laporan Karyawan]
       summary: Laporan karyawan per bulan (rekap shift)
       description: Karyawan wajib shift aktif dan selalu melihat laporannya sendiri. Admin boleh memilih user_id.
       security: [{ bearerAuth: [] }]
@@ -1430,7 +1451,7 @@ paths:
   /api/admin/reports/daily:
     get:
       operationId: dailyReport
-      tags: [Laporan]
+      tags: [Laporan Keuangan]
       summary: Laporan keuangan harian (POS)
       description: Khusus admin. Mencakup omzet, diskon, bersih, metode bayar, rekonsiliasi laci kas, item terlaris, pembatalan, dan sebaran jam.
       security: [{ bearerAuth: [] }]
@@ -1445,7 +1466,7 @@ paths:
   /api/admin/reports/daily/export:
     get:
       operationId: exportDailyReport
-      tags: [Laporan]
+      tags: [Laporan Keuangan]
       summary: Unduh laporan harian (CSV, UTF-8 BOM)
       description: Khusus admin.
       security: [{ bearerAuth: [] }]
@@ -1463,7 +1484,7 @@ paths:
   /api/admin/reports/monthly:
     get:
       operationId: monthlyReport
-      tags: [Laporan]
+      tags: [Laporan Keuangan]
       summary: Laporan keuangan bulanan (akumulasi harian)
       description: Khusus admin.
       security: [{ bearerAuth: [] }]
@@ -1478,7 +1499,7 @@ paths:
   /api/admin/reports/monthly/export:
     get:
       operationId: exportMonthlyReport
-      tags: [Laporan]
+      tags: [Laporan Keuangan]
       summary: Unduh laporan bulanan (CSV, UTF-8 BOM)
       description: Khusus admin.
       security: [{ bearerAuth: [] }]
