@@ -1,7 +1,7 @@
 /**
  * Klien HTTP Backend MejaKu (port dari FE/js/api.js).
  * Base URL default memakai proxy dev Vite (/api) bila tersedia,
- * fallback ke http://localhost:8000/api. Bisa diubah & tersimpan.
+ * lalu VITE_API_BASE_URL (production), fallback ke http://localhost:8000/api.
  */
 
 const LS_BASE = 'mejaku_api_base';
@@ -10,7 +10,7 @@ const LS_TOKEN = 'mejaku_admin_token';
 function defaultBase() {
   // Saat jalan via `vite dev`, /api di-proxy ke Laravel (bebas CORS).
   if (typeof window !== 'undefined' && window.location.port === '5173') return '/api';
-  return 'http://localhost:8000/api';
+  return import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
 }
 
 export function baseUrl() {
