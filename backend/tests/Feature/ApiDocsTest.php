@@ -27,6 +27,18 @@ class ApiDocsTest extends TestCase
     {
         $res = $this->getJson('/api/docs.json')->assertStatus(200);
         $this->assertSame('3.0.3', $res->json('openapi'));
-        $this->assertGreaterThanOrEqual(30, count($res->json('paths') ?? []));
+        $paths = array_keys($res->json('paths') ?? []);
+        $this->assertGreaterThanOrEqual(55, count($paths));
+        foreach ([
+            '/api/admin/shifts/open',
+            '/api/admin/shifts/close',
+            '/api/admin/reports/daily',
+            '/api/admin/reports/monthly',
+            '/api/admin/employee-report',
+            '/api/admin/users',
+        ] as $path) {
+            $this->assertContains($path, $paths);
+        }
+        $this->assertSame('take_away', $res->json('components.schemas.OrderCreateRequest.properties.delivery_type.enum.2'));
     }
 }

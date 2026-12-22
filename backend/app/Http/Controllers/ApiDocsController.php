@@ -34,7 +34,8 @@ class ApiDocsController extends Controller
   <b>Cara testing:</b> 1) <code>POST /api/admin/auth/login</code> → salin <code>token</code>
   &nbsp;2) Klik <b>Authorize</b> / masukkan <code>Bearer &lt;token&gt;</code>
   &nbsp;3) Klik <b>Try It / Send</b> di tiap endpoint.
-  &nbsp;Order butuh <code>table_code</code> (cth: <code>A12</code>), header <code>X-Idempotency-Key</code> opsional.
+  &nbsp;Dine-in butuh <code>table_code</code> (cth: <code>A12</code>); Take Away pakai <code>delivery_type=take_away</code> + <code>customer_name</code>.
+  &nbsp;Header <code>X-Idempotency-Key</code> opsional. Karyawan wajib buka shift dulu.
 </div>
 <script id="api-reference" data-url="/api/docs.yaml"></script>
 <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
