@@ -15,7 +15,11 @@ class ApiDocsTest extends TestCase
             ->assertStatus(200)
             ->assertSee('api-reference', false)
             ->assertSee('Pelanggan', false)
-            ->assertSee('Khusus Admin', false);
+            ->assertSee('Khusus Admin', false)
+            ->assertSee('Pakai token admin', false)
+            ->assertSee('Buat order pending', false)
+            ->assertSee('Order dine-in', false)
+            ->assertSee('Order Take Away', false);
     }
 
     public function test_docs_yaml_valid(): void
@@ -47,5 +51,11 @@ class ApiDocsTest extends TestCase
         $this->assertSame('Admin Menu', $res->json('paths./api/admin/menu.get.tags.0'));
         $this->assertSame('Laporan Keuangan', $res->json('paths./api/admin/reports/daily.get.tags.0'));
         $this->assertSame('Laporan Karyawan', $res->json('paths./api/admin/employee-report.get.tags.0'));
+        $this->assertSame('A12', $res->json('paths./api/tables.get.responses.200.content.application/json.example.data.0.code'));
+        $this->assertSame('admin123', $res->json('paths./api/admin/auth/login.post.requestBody.content.application/json.examples.admin.value.password'));
+        $this->assertSame('nasi-campur-bali-agung', $res->json('paths./api/menu/{slug}.get.parameters.0.schema.example'));
+        $this->assertSame('MJK-47300-FZ', $res->json('paths./api/orders/{orderNumber}.get.parameters.0.schema.example'));
+        $this->assertSame('admin123', $res->json('components.schemas.LoginRequest.properties.password.example'));
+        $this->assertSame('take_away', $res->json('paths./api/orders.post.requestBody.content.application/json.examples.takeAway.value.delivery_type'));
     }
 }

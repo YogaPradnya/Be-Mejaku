@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: MejaKu API (Laravel)
+  title: 'MejaKu API (Laravel)'
   description: |-
     Backend MejaKu — Laravel + MongoDB. Single merchant. Auth JWT Bearer untuk area dashboard.
 
@@ -14,84 +14,143 @@ info:
     - Ada dua role: `admin` dan `karyawan`. Karyawan wajib membuka shift (`POST /api/admin/shifts/open`) sebelum memakai fitur dashboard; bila belum, API membalas `403` dengan `code: SHIFT_REQUIRED`. Admin dikecualikan dari kewajiban ini.
     - Hanya satu shift yang boleh aktif pada satu waktu. Data pesanan, pembayaran, dan laporan karyawan dibatasi ke shift miliknya; admin melihat semua.
     - Endpoint bertanda **Khusus admin** membalas `403` bila dipanggil karyawan: kelola menu (tulis), promo, merchant (tulis), akun karyawan, dan laporan keuangan.
-  version: 1.3.0
+
+    **Tes cepat:** setiap endpoint sudah berisi contoh. Buka **Test Request**, nilai langsung terisi. Pakai tombol skenario di atas halaman, atau dropdown contoh di endpoint, untuk ganti skenario tanpa mengetik ulang.
+  version: 1.4.0
 servers:
-  - url: /
-    description: Same origin (untuk Try It di browser, disarankan)
-  - url: https://be.mejakuu.my.id
-    description: Produksi (Railway)
-  - url: http://localhost:8001
-    description: Lokal (php artisan serve --port=8001)
+  -
+    url: /
+    description: 'Same origin (untuk Try It di browser, disarankan)'
+  -
+    url: 'https://be.mejakuu.my.id'
+    description: 'Produksi (Railway)'
+  -
+    url: 'http://localhost:8001'
+    description: 'Lokal (php artisan serve --port=8001)'
 tags:
-  - name: Menu Publik
-    description: Katalog tanpa login
-  - name: Meja
-    description: Validasi QR meja
-  - name: Order
-    description: Buat & pantau pesanan
-  - name: Payment
-    description: Bayar via Midtrans / kasir / demo
-  - name: Midtrans
-    description: Webhook (butuh URL publik)
-  - name: Promo
-    description: Kode diskon
-  - name: Chat
-    description: Chatbot Groq AI
-  - name: Admin Auth
-    description: Login JWT untuk dashboard
-  - name: Statistik
-    description: Statistik ringkas (perlu Bearer)
-  - name: Toko
-    description: Status buka/tutup toko (perlu Bearer)
-  - name: Admin Order
-    description: Kelola pesanan dapur dan kasir (perlu Bearer)
-  - name: Admin Pembayaran
-    description: Rekap pembayaran (perlu Bearer)
-  - name: Admin Meja
-    description: Kelola meja dan QR (perlu Bearer)
-  - name: Admin Menu
-    description: Stok dan kelola menu (tulis khusus admin)
-  - name: Shift
-    description: Buka/tutup shift kasir, kas masuk/keluar, riwayat shift (perlu Bearer)
-  - name: Laporan Karyawan
-    description: Rekap shift milik karyawan (perlu Bearer)
-  - name: Laporan Keuangan
-    description: Laporan harian dan bulanan beserta unduhan CSV (khusus admin)
-  - name: Admin Promo
-    description: Kelola kode promo (khusus admin)
-  - name: Admin Merchant
-    description: Kelola data toko (tulis khusus admin)
-  - name: Akun Karyawan
-    description: Kelola akun admin & karyawan (khusus admin)
-  - name: Dokumentasi
-    description: Halaman docs dan spesifikasi OpenAPI (publik)
+  -
+    name: 'Menu Publik'
+    description: 'Katalog tanpa login'
+  -
+    name: Meja
+    description: 'Validasi QR meja'
+  -
+    name: Order
+    description: 'Buat & pantau pesanan'
+  -
+    name: Payment
+    description: 'Bayar via Midtrans / kasir / demo'
+  -
+    name: Midtrans
+    description: 'Webhook (butuh URL publik)'
+  -
+    name: Promo
+    description: 'Kode diskon'
+  -
+    name: Chat
+    description: 'Chatbot Groq AI'
+  -
+    name: 'Admin Auth'
+    description: 'Login JWT untuk dashboard'
+  -
+    name: Statistik
+    description: 'Statistik ringkas (perlu Bearer)'
+  -
+    name: Toko
+    description: 'Status buka/tutup toko (perlu Bearer)'
+  -
+    name: 'Admin Order'
+    description: 'Kelola pesanan dapur dan kasir (perlu Bearer)'
+  -
+    name: 'Admin Pembayaran'
+    description: 'Rekap pembayaran (perlu Bearer)'
+  -
+    name: 'Admin Meja'
+    description: 'Kelola meja dan QR (perlu Bearer)'
+  -
+    name: 'Admin Menu'
+    description: 'Stok dan kelola menu (tulis khusus admin)'
+  -
+    name: Shift
+    description: 'Buka/tutup shift kasir, kas masuk/keluar, riwayat shift (perlu Bearer)'
+  -
+    name: 'Laporan Karyawan'
+    description: 'Rekap shift milik karyawan (perlu Bearer)'
+  -
+    name: 'Laporan Keuangan'
+    description: 'Laporan harian dan bulanan beserta unduhan CSV (khusus admin)'
+  -
+    name: 'Admin Promo'
+    description: 'Kelola kode promo (khusus admin)'
+  -
+    name: 'Admin Merchant'
+    description: 'Kelola data toko (tulis khusus admin)'
+  -
+    name: 'Akun Karyawan'
+    description: 'Kelola akun admin & karyawan (khusus admin)'
+  -
+    name: Dokumentasi
+    description: 'Halaman docs dan spesifikasi OpenAPI (publik)'
 x-tagGroups:
-  - name: Pelanggan
-    tags: [Menu Publik, Meja, Order, Payment, Midtrans, Promo, Chat]
-  - name: Dashboard
-    tags: [Admin Auth, Statistik, Toko, Admin Order, Admin Pembayaran, Admin Meja, Admin Menu, Shift, Laporan Karyawan]
-  - name: Khusus Admin
-    tags: [Laporan Keuangan, Admin Promo, Admin Merchant, Akun Karyawan]
-  - name: Dokumentasi
-    tags: [Dokumentasi]
+  -
+    name: Pelanggan
+    tags:
+      - 'Menu Publik'
+      - Meja
+      - Order
+      - Payment
+      - Midtrans
+      - Promo
+      - Chat
+  -
+    name: Dashboard
+    tags:
+      - 'Admin Auth'
+      - Statistik
+      - Toko
+      - 'Admin Order'
+      - 'Admin Pembayaran'
+      - 'Admin Meja'
+      - 'Admin Menu'
+      - Shift
+      - 'Laporan Karyawan'
+  -
+    name: 'Khusus Admin'
+    tags:
+      - 'Laporan Keuangan'
+      - 'Admin Promo'
+      - 'Admin Merchant'
+      - 'Akun Karyawan'
+  -
+    name: Dokumentasi
+    tags:
+      - Dokumentasi
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Isi dengan token dari POST /api/admin/auth/login (tanpa kata Bearer, Scalar menambahkannya otomatis)
+      description: 'Isi dengan token dari POST /api/admin/auth/login (tanpa kata Bearer, Scalar menambahkannya otomatis)'
   schemas:
     Error:
       type: object
       properties:
-        success: { type: boolean, example: false }
-        message: { type: string, example: Stok tidak cukup }
-        errors: { type: object, nullable: true }
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: 'Stok tidak cukup'
+        errors:
+          type: object
+          nullable: true
     MenuListItem:
       type: object
       properties:
-        id: { type: integer, example: 1 }
+        id:
+          type: integer
+          example: 1
         merchant:
           type: object
           properties:
@@ -100,455 +159,1152 @@ components:
               example: 1
             name:
               type: string
-              example: Warung Bali Dwi
-        category: { type: string, enum: [makanan-utama, sate-bakaran, hidangan-berkuah, kudapan-snack, minuman-dessert], example: makanan-utama }
-        name: { type: string, example: Ayam Betutu }
-        slug: { type: string, example: ayam-betutu }
+              example: 'Warung Bali Dwi'
+        category:
+          type: string
+          enum:
+            - makanan-utama
+            - sate-bakaran
+            - hidangan-berkuah
+            - kudapan-snack
+            - minuman-dessert
+          example: makanan-utama
+        name:
+          type: string
+          example: 'Ayam Betutu'
+        slug:
+          type: string
+          example: ayam-betutu
         description:
           type: string
-          example: Ayam kampung bumbu betutu
-        base_price: { type: integer, example: 25000 }
-        stock: { type: integer, example: 50 }
-        has_spice_option: { type: boolean, example: true }
-        rating: { type: number, example: 4.8 }
-        rating_count: { type: integer, example: 12 }
-        image: { type: string, nullable: true, example: https://res.cloudinary.com/demo/image/upload/v1/menu.jpg }
+          example: 'Ayam kampung bumbu betutu'
+        base_price:
+          type: integer
+          example: 25000
+        stock:
+          type: integer
+          example: 50
+        has_spice_option:
+          type: boolean
+          example: true
+        rating:
+          type: number
+          example: 4.8
+        rating_count:
+          type: integer
+          example: 12
+        image:
+          type: string
+          nullable: true
+          example: 'https://res.cloudinary.com/demo/image/upload/v1/menu.jpg'
     LoginRequest:
       type: object
-      required: [email, password]
+      required:
+        - email
+        - password
       properties:
-        email: { type: string, format: email, example: admin@mejaku.local }
-        password: { type: string, format: password, example: password-akun-anda }
+        email:
+          type: string
+          format: email
+          example: admin@mejaku.local
+        password:
+          type: string
+          format: password
+          example: admin123
     OrderCreateRequest:
       type: object
-      required: [items]
+      required:
+        - items
       properties:
-        table_code: { type: string, example: A12, description: "Wajib untuk dine_in (harus meja terdaftar). Tidak perlu untuk take_away." }
-        customer_name: { type: string, maxLength: 60, example: Budi, description: "Wajib bila delivery_type = take_away" }
-        notes: { type: string, maxLength: 150, example: Es teh tanpa gula }
-        promo_code: { type: string, example: HEMAT5K }
-        delivery_type: { type: string, enum: [dine_in, delivery, take_away], default: dine_in, example: dine_in }
-        idempotency_key: { type: string, example: 550e8400-e29b-41d4-a716-446655440000 }
+        table_code:
+          type: string
+          example: A12
+          description: 'Wajib untuk dine_in (harus meja terdaftar). Tidak perlu untuk take_away.'
+        customer_name:
+          type: string
+          maxLength: 60
+          example: Budi
+          description: 'Wajib bila delivery_type = take_away'
+        notes:
+          type: string
+          maxLength: 150
+          example: 'Es teh tanpa gula'
+        promo_code:
+          type: string
+          example: HEMAT5K
+        delivery_type:
+          type: string
+          enum:
+            - dine_in
+            - delivery
+            - take_away
+          default: dine_in
+          example: dine_in
+        idempotency_key:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
         items:
           type: array
           minItems: 1
           items:
             type: object
-            required: [menu_item_id, quantity]
+            required:
+              - menu_item_id
+              - quantity
             properties:
-              menu_item_id: { type: integer, example: 1 }
-              portion_id: { type: integer, nullable: true, example: 2 }
-              spice_level_id: { type: integer, nullable: true, example: 1 }
-              addon_ids: { type: array, items: { type: integer }, example: [1, 2] }
-              quantity: { type: integer, minimum: 1, example: 2 }
+              menu_item_id:
+                type: integer
+                example: 1
+              portion_id:
+                type: integer
+                nullable: true
+                example: 2
+              spice_level_id:
+                type: integer
+                nullable: true
+                example: 1
+              addon_ids:
+                type: array
+                items:
+                  type: integer
+                example:
+                  - 1
+                  - 2
+              quantity:
+                type: integer
+                minimum: 1
+                example: 2
     PaymentCreateRequest:
       type: object
-      required: [method]
+      required:
+        - method
       properties:
         method:
           type: string
-          enum: [qris, bank_transfer, e_wallet, midtrans, cashier]
+          enum:
+            - qris
+            - bank_transfer
+            - e_wallet
+            - midtrans
+            - cashier
           example: qris
         channel:
           type: string
-          enum: [qris, va]
+          enum:
+            - qris
+            - va
           example: qris
-          description: qris tampil langsung di modal, va tampil nomor VA, kosong untuk Snap popup
+          description: 'qris tampil langsung di modal, va tampil nomor VA, kosong untuk Snap popup'
         bank:
           type: string
-          enum: [bca, bri, bni, permata]
+          enum:
+            - bca
+            - bri
+            - bni
+            - permata
           example: bca
-          description: Wajib bila channel va
+          description: 'Wajib bila channel va'
     UserProfile:
       type: object
       properties:
-        id: { type: integer, example: 2 }
-        name: { type: string, example: Karyawan Shift 1 }
-        email: { type: string, example: karyawan1@mejaku.local }
-        role: { type: string, enum: [admin, karyawan], example: karyawan }
-        is_active: { type: boolean, example: true }
+        id:
+          type: integer
+          example: 2
+        name:
+          type: string
+          example: 'Karyawan Shift 1'
+        email:
+          type: string
+          example: karyawan1@mejaku.local
+        role:
+          type: string
+          enum:
+            - admin
+            - karyawan
+          example: karyawan
+        is_active:
+          type: boolean
+          example: true
     Shift:
       type: object
-      description: Shift kasir. Shift yang masih open menampilkan angka live; shift closed menampilkan snapshot saat ditutup.
+      description: 'Shift kasir. Shift yang masih open menampilkan angka live; shift closed menampilkan snapshot saat ditutup.'
       properties:
-        id: { type: integer, example: 3 }
-        status: { type: string, enum: [open, closed], example: open }
+        id:
+          type: integer
+          example: 3
+        status:
+          type: string
+          enum:
+            - open
+            - closed
+          example: open
         user:
           type: object
           properties:
-            id: { type: integer, example: 2 }
-            name: { type: string, example: Karyawan Shift 1 }
-        opened_at: { type: string, format: date-time }
-        closed_at: { type: string, format: date-time, nullable: true }
-        closed_by: { type: integer, nullable: true }
-        closed_by_name: { type: string, nullable: true }
-        opening_cash: { type: integer, example: 200000 }
-        closing_cash: { type: integer, nullable: true, example: 845000 }
-        cash_difference: { type: integer, nullable: true, example: -5000, description: "closing_cash - expected_cash" }
-        difference_reason: { type: string, nullable: true }
-        opening_note: { type: string, nullable: true }
-        closing_note: { type: string, nullable: true }
-        total_sales: { type: integer, example: 1250000 }
-        transaction_count: { type: integer, example: 34 }
-        cash_sales: { type: integer, example: 650000 }
+            id:
+              type: integer
+              example: 2
+            name:
+              type: string
+              example: 'Karyawan Shift 1'
+        opened_at:
+          type: string
+          format: date-time
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+        closed_by:
+          type: integer
+          nullable: true
+        closed_by_name:
+          type: string
+          nullable: true
+        opening_cash:
+          type: integer
+          example: 200000
+        closing_cash:
+          type: integer
+          nullable: true
+          example: 845000
+        cash_difference:
+          type: integer
+          nullable: true
+          example: -5000
+          description: 'closing_cash - expected_cash'
+        difference_reason:
+          type: string
+          nullable: true
+        opening_note:
+          type: string
+          nullable: true
+        closing_note:
+          type: string
+          nullable: true
+        total_sales:
+          type: integer
+          example: 1250000
+        transaction_count:
+          type: integer
+          example: 34
+        cash_sales:
+          type: integer
+          example: 650000
         sales_by_method:
           type: array
           items:
             type: object
             properties:
-              method: { type: string, example: qris }
-              label: { type: string, example: QRIS }
-              count: { type: integer, example: 12 }
-              amount: { type: integer, example: 600000 }
-        cash_in: { type: integer, example: 0 }
-        cash_out: { type: integer, example: 0 }
-        expected_cash: { type: integer, example: 850000, description: "Modal awal + penjualan tunai + kas masuk - kas keluar" }
-        orders_count: { type: integer, example: 36 }
-        cancelled_count: { type: integer, example: 2 }
-        cancelled_amount: { type: integer, example: 45000 }
-        carried_in_count: { type: integer, example: 1 }
-        carried_out_count: { type: integer, example: 0 }
+              method:
+                type: string
+                example: qris
+              label:
+                type: string
+                example: QRIS
+              count:
+                type: integer
+                example: 12
+              amount:
+                type: integer
+                example: 600000
+        cash_in:
+          type: integer
+          example: 0
+        cash_out:
+          type: integer
+          example: 0
+        expected_cash:
+          type: integer
+          example: 850000
+          description: 'Modal awal + penjualan tunai + kas masuk - kas keluar'
+        orders_count:
+          type: integer
+          example: 36
+        cancelled_count:
+          type: integer
+          example: 2
+        cancelled_amount:
+          type: integer
+          example: 45000
+        carried_in_count:
+          type: integer
+          example: 1
+        carried_out_count:
+          type: integer
+          example: 0
     ShiftRequired:
-      description: Karyawan belum membuka shift, atau shift aktif dipegang karyawan lain
+      description: 'Karyawan belum membuka shift, atau shift aktif dipegang karyawan lain'
       content:
         application/json:
           schema:
             type: object
             properties:
-              success: { type: boolean, example: false }
-              code: { type: string, example: SHIFT_REQUIRED }
-              message: { type: string, example: Buka shift terlebih dahulu untuk mulai bekerja. }
+              success:
+                type: boolean
+                example: false
+              code:
+                type: string
+                example: SHIFT_REQUIRED
+              message:
+                type: string
+                example: 'Buka shift terlebih dahulu untuk mulai bekerja.'
     Forbidden:
-      description: Role tidak diizinkan (khusus admin)
+      description: 'Role tidak diizinkan (khusus admin)'
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/Error' }
+          schema:
+            $ref: '#/components/schemas/Error'
 paths:
   /api/docs:
     get:
       operationId: getDocsPage
-      tags: [Dokumentasi]
-      summary: Halaman API Docs interaktif (Scalar)
+      tags:
+        - Dokumentasi
+      summary: 'Halaman API Docs interaktif (Scalar)'
       responses:
-        '200': { description: "Halaman HTML Scalar" }
+        200:
+          description: 'Halaman HTML Scalar'
+          content:
+            text/html:
+              schema:
+                type: string
+              example: '<html>MejaKu API Docs</html>'
   /api/menu:
     get:
       operationId: listMenu
-      tags: [Menu Publik]
-      summary: Daftar menu tersedia
+      tags:
+        - 'Menu Publik'
+      summary: 'Daftar menu tersedia'
       responses:
-        '200':
-          description: Daftar menu
+        200:
+          description: 'Daftar menu'
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  success: { type: boolean, example: true }
-                  data: { type: array, items: { $ref: '#/components/schemas/MenuListItem' } }
-  /api/menu/{slug}:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MenuListItem'
+              example:
+                success: true
+                data:
+                  -
+                    id: 1
+                    merchant:
+                      id: 1
+                      name: 'Warung Bali Dwi'
+                    category: makanan-utama
+                    name: 'Nasi Campur Bali Agung'
+                    slug: nasi-campur-bali-agung
+                    description: 'Nasi campur khas Bali'
+                    base_price: 35000
+                    stock: 40
+                    has_spice_option: true
+                    rating: 4.8
+                    rating_count: 256
+                    image: null
+                demo_mode: true
+  '/api/menu/{slug}':
     get:
       operationId: showMenu
-      tags: [Menu Publik]
-      summary: Detail menu (porsi, addon, level pedas)
+      tags:
+        - 'Menu Publik'
+      summary: 'Detail menu (porsi, addon, level pedas)'
       parameters:
-        - in: path
+        -
+          in: path
           name: slug
           required: true
-          schema: { type: string, example: ayam-betutu }
+          schema:
+            type: string
+            example: nasi-campur-bali-agung
+          examples:
+            ada:
+              summary: 'Menu tersedia'
+              value: nasi-campur-bali-agung
+            tidakAda:
+              summary: 'Slug salah'
+              value: menu-tidak-ada
       responses:
-        '200': { description: "Detail menu" }
-        '404':
-          description: Tidak ditemukan
+        200:
+          description: 'Detail menu'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-  /api/menu/{id}/rate:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  id: 1
+                  merchant:
+                    id: 1
+                    name: 'Warung Bali Dwi'
+                  category: makanan-utama
+                  name: 'Nasi Campur Bali Agung'
+                  slug: nasi-campur-bali-agung
+                  description: 'Nasi campur khas Bali'
+                  base_price: 35000
+                  stock: 40
+                  has_spice_option: true
+                  rating: 4.8
+                  rating_count: 256
+                  image: null
+                  portions: {}
+                  addons: {}
+                  spice_levels: {}
+        404:
+          description: 'Tidak ditemukan'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: 'Menu tidak ditemukan.'
+  '/api/menu/{id}/rate':
     post:
       operationId: rateMenu
-      tags: [Menu Publik]
-      summary: Nilai menu (1-5, opsional kaitkan order lunas)
+      tags:
+        - 'Menu Publik'
+      summary: 'Nilai menu (1-5, opsional kaitkan order lunas)'
       parameters:
-        - in: path
+        -
+          in: path
           name: id
           required: true
-          schema: { type: string, example: '1' }
+          schema:
+            type: string
+            example: '1'
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [rating]
+              required:
+                - rating
               properties:
-                rating: { type: integer, minimum: 1, maximum: 5, example: 5 }
-                review: { type: string, example: Enak banget! }
-                customer_name: { type: string, example: Budi }
-                order_number: { type: string, example: MJK-50000-AB }
-            example:
-              rating: 5
-              review: Enak banget!
-              customer_name: Budi
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                  example: 5
+                review:
+                  type: string
+                  example: 'Enak banget!'
+                customer_name:
+                  type: string
+                  example: Budi
+                order_number:
+                  type: string
+                  example: MJK-47300-FZ
+            examples:
+              tanpaOrder:
+                summary: 'Nilai tanpa order'
+                value:
+                  rating: 5
+                  review: 'Enak banget!'
+                  customer_name: Budi
+              denganOrder:
+                summary: 'Nilai setelah order lunas'
+                value:
+                  rating: 4
+                  review: 'Porsi pas'
+                  customer_name: Budi
+                  order_number: MJK-47300-FZ
       responses:
-        '201': { description: "Rating tersimpan" }
-        '422':
-          description: Order tidak lunas / tidak berisi menu
+        201:
+          description: 'Rating tersimpan'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-  /api/menu/{id}/reviews:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Rating tersimpan.'
+                data:
+                  rating: 5
+                  rating_count: 257
+        422:
+          description: 'Order tidak lunas / tidak berisi menu'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: 'Pesanan belum lunas atau tidak berisi menu ini.'
+  '/api/menu/{id}/reviews':
     get:
       operationId: listMenuReviews
-      tags: [Menu Publik]
-      summary: Ulasan menu (paginasi)
+      tags:
+        - 'Menu Publik'
+      summary: 'Ulasan menu (paginasi)'
       parameters:
-        - in: path
+        -
+          in: path
           name: id
           required: true
-          schema: { type: string, example: '1' }
-        - in: query
+          schema:
+            type: string
+            example: '1'
+        -
+          in: query
           name: per_page
-          schema: { type: integer, default: 15, example: 10 }
+          schema:
+            type: integer
+            default: 15
+            example: 10
       responses:
-        '200': { description: "Daftar ulasan" }
-  /api/merchants/{id}:
-    get:
-      operationId: showMerchant
-      tags: [Menu Publik]
-      summary: Info merchant + daftar menu ringkas
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer, example: 1 }
-      responses:
-        '200': { description: "Detail merchant" }
-        '404':
-          description: Tidak ditemukan
+        200:
+          description: 'Daftar ulasan'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  menu:
+                    id: 1
+                    name: 'Nasi Campur Bali Agung'
+                    slug: nasi-campur-bali-agung
+                    average_rating: 4.8
+                    rating_count: 256
+                  reviews: {}
+                  pagination:
+                    current_page: 1
+                    last_page: 1
+                    total: 0
+                    per_page: 10
+  '/api/merchants/{id}':
+    get:
+      operationId: showMerchant
+      tags:
+        - 'Menu Publik'
+      summary: 'Info merchant + daftar menu ringkas'
+      parameters:
+        -
+          in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            example: 1
+      responses:
+        200:
+          description: 'Detail merchant'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  id: 1
+                  name: 'Warung Bali Dwi'
+                  description: 'Warung masakan Bali autentik'
+                  menu:
+                    -
+                      id: 1
+                      merchant:
+                        id: 1
+                        name: 'Warung Bali Dwi'
+                      category: makanan-utama
+                      name: 'Nasi Campur Bali Agung'
+                      slug: nasi-campur-bali-agung
+                      description: 'Nasi campur khas Bali'
+                      base_price: 35000
+                      stock: 40
+                      has_spice_option: true
+                      rating: 4.8
+                      rating_count: 256
+                      image: null
+        404:
+          description: 'Tidak ditemukan'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: 'Merchant tidak ditemukan.'
   /api/spice-levels:
     get:
       operationId: listSpiceLevels
-      tags: [Menu Publik]
-      summary: Daftar level pedas global
+      tags:
+        - 'Menu Publik'
+      summary: 'Daftar level pedas global'
       responses:
-        '200': { description: "Daftar level pedas" }
+        200:
+          description: 'Daftar level pedas'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  -
+                    id: 1
+                    name: 'Tidak Pedas'
+                    level: 0
+                    sort_order: 1
+                  -
+                    id: 2
+                    name: Sedang
+                    level: 1
+                    sort_order: 2
   /api/tables:
     get:
       operationId: listTables
-      tags: [Meja]
-      summary: Daftar meja aktif
+      tags:
+        - Meja
+      summary: 'Daftar meja aktif'
       responses:
-        '200': { description: "Daftar meja" }
-  /api/tables/{code}:
-    get:
-      operationId: showTable
-      tags: [Meja]
-      summary: Validasi meja dari QR
-      parameters:
-        - in: path
-          name: code
-          required: true
-          schema: { type: string, example: A12 }
-          description: Kode meja, atau TAKEAWAY untuk mode ambil pulang
-      responses:
-        '200': { description: "Meja valid. Kode TAKEAWAY selalu valid (id null, is_take_away true)." }
-        '404':
-          description: Kode salah atau meja nonaktif
+        200:
+          description: 'Daftar meja'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  -
+                    id: 1
+                    code: A12
+                    floor: 'Lantai 2'
+                  -
+                    id: 2
+                    code: B05
+                    floor: 'Lantai 1'
+                  -
+                    id: 3
+                    code: C08
+                    floor: 'Lantai 3'
+  '/api/tables/{code}':
+    get:
+      operationId: showTable
+      tags:
+        - Meja
+      summary: 'Validasi meja dari QR'
+      parameters:
+        -
+          in: path
+          name: code
+          required: true
+          schema:
+            type: string
+            example: A12
+          description: 'Kode meja, atau TAKEAWAY untuk mode ambil pulang'
+          examples:
+            meja:
+              summary: 'Meja A12'
+              value: A12
+            mejaLain:
+              summary: 'Meja B05'
+              value: B05
+            takeAway:
+              summary: 'Take Away'
+              value: TAKEAWAY
+            salah:
+              summary: 'Kode salah'
+              value: ZZ99
+      responses:
+        200:
+          description: 'Meja valid. Kode TAKEAWAY selalu valid (id null, is_take_away true).'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  id: 1
+                  code: A12
+                  floor: 'Lantai 2'
+        404:
+          description: 'Kode salah atau meja nonaktif'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: 'Meja tidak ditemukan atau tidak aktif.'
   /api/orders:
     post:
       operationId: createOrder
-      tags: [Order]
-      summary: Buat pesanan (hitung harga server-side, potong stok, anti-oversell)
+      tags:
+        - Order
+      summary: 'Buat pesanan (hitung harga server-side, potong stok, anti-oversell)'
       description: |-
         Header X-Idempotency-Key opsional (kirim UUID). Response 200 = idempoten (order sudah ada), 201 = baru, 422 = stok kurang/menu nonaktif.
         Dine-in: kirim table_code meja terdaftar. Take Away: delivery_type=take_away, customer_name wajib, table_code tidak perlu. table_code TAKEAWAY otomatis diperlakukan sebagai take_away.
       parameters:
-        - in: header
+        -
+          in: header
           name: X-Idempotency-Key
-          schema: { type: string, example: 550e8400-e29b-41d4-a716-446655440000 }
-          description: Kunci idempotency (alternatif body idempotency_key)
+          schema:
+            type: string
+            example: 550e8400-e29b-41d4-a716-446655440000
+          description: 'Kunci idempotency (alternatif body idempotency_key)'
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/OrderCreateRequest' }
+            schema:
+              $ref: '#/components/schemas/OrderCreateRequest'
             examples:
               dineIn:
-                summary: Makan di tempat
+                summary: 'Makan di tempat'
                 value:
                   table_code: A12
-                  notes: Es teh tanpa gula
+                  notes: 'Es teh tanpa gula'
                   items:
-                    - menu_item_id: 1
+                    -
+                      menu_item_id: 1
                       quantity: 2
-                      addon_ids: [1]
               takeAway:
-                summary: Take Away (nama pemesan wajib)
+                summary: 'Take Away'
                 value:
                   delivery_type: take_away
                   customer_name: Budi
                   items:
-                    - menu_item_id: 1
+                    -
+                      menu_item_id: 1
                       quantity: 1
+              promo:
+                summary: 'Pakai promo HEMAT5K'
+                value:
+                  table_code: B05
+                  promo_code: HEMAT5K
+                  items:
+                    -
+                      menu_item_id: 1
+                      quantity: 2
       responses:
-        '201': { description: "Pesanan dibuat" }
-        '200': { description: "Idempoten — pesanan sudah ada" }
-        '422':
-          description: Stok kurang / menu nonaktif
+        201:
+          description: 'Pesanan dibuat'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-  /api/orders/{orderNumber}:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Pesanan dibuat.'
+                data:
+                  order_number: MJK-20900-E4
+                  table:
+                    code: B05
+                    floor: 'Lantai 1'
+                  delivery_type: dine_in
+                  customer_name: null
+                  notes: null
+                  items:
+                    -
+                      menu_item:
+                        id: 1
+                        name: 'Nasi Campur Bali Agung'
+                        image: null
+                      quantity: 1
+                      unit_price: 35000
+                      subtotal: 35000
+                  subtotal: 35000
+                  discount: 0
+                  service_fee: 3000
+                  tax: 3500
+                  total: 41500
+                  preparation_status: received
+                  payment_status: pending
+        200:
+          description: 'Idempoten — pesanan sudah ada'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Pesanan sudah dibuat sebelumnya.'
+                data:
+                  order_number: MJK-20900-E4
+                  table:
+                    code: B05
+                    floor: 'Lantai 1'
+                  delivery_type: dine_in
+                  customer_name: null
+                  notes: null
+                  items:
+                    -
+                      menu_item:
+                        id: 1
+                        name: 'Nasi Campur Bali Agung'
+                        image: null
+                      quantity: 1
+                      unit_price: 35000
+                      subtotal: 35000
+                  subtotal: 35000
+                  discount: 0
+                  service_fee: 3000
+                  tax: 3500
+                  total: 41500
+                  preparation_status: received
+                  payment_status: pending
+        422:
+          description: 'Stok kurang / menu nonaktif'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: 'Stok tidak cukup.'
+  '/api/orders/{orderNumber}':
     get:
       operationId: showOrder
-      tags: [Order]
-      summary: Detail pesanan + auto-sinkron Midtrans (?fresh=1 paksa sinkron)
+      tags:
+        - Order
+      summary: 'Detail pesanan + auto-sinkron Midtrans (?fresh=1 paksa sinkron)'
       parameters:
-        - in: path
+        -
+          in: path
           name: orderNumber
           required: true
-          schema: { type: string, example: MJK-50000-AB }
-        - in: query
+          schema:
+            type: string
+            example: MJK-47300-FZ
+        -
+          in: query
           name: fresh
-          schema: { type: boolean, example: true }
-          description: 1 = lewati throttle 30 dtk, sinkron langsung ke Midtrans
+          schema:
+            type: boolean
+            example: true
+          description: '1 = lewati throttle 30 dtk, sinkron langsung ke Midtrans'
       responses:
-        '200': { description: "Detail order" }
-        '404':
-          description: Tidak ditemukan
+        200:
+          description: 'Detail order'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-  /api/orders/{orderNumber}/status:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  order_number: MJK-20900-E4
+                  table:
+                    code: B05
+                    floor: 'Lantai 1'
+                  delivery_type: dine_in
+                  customer_name: null
+                  notes: null
+                  items:
+                    -
+                      menu_item:
+                        id: 1
+                        name: 'Nasi Campur Bali Agung'
+                        image: null
+                      quantity: 1
+                      unit_price: 35000
+                      subtotal: 35000
+                  subtotal: 35000
+                  discount: 0
+                  service_fee: 3000
+                  tax: 3500
+                  total: 41500
+                  preparation_status: received
+                  payment_status: pending
+                demo_mode: true
+        404:
+          description: 'Tidak ditemukan'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: 'Pesanan tidak ditemukan.'
+  '/api/orders/{orderNumber}/status':
     patch:
       operationId: updateOrderStatus
-      tags: [Order]
-      summary: Update status dapur
-      description: Perlu Bearer. Karyawan wajib shift aktif (403 SHIFT_REQUIRED). Admin dikecualikan. Pesanan di luar jangkauan user membalas 404.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - Order
+      summary: 'Update status dapur'
+      description: 'Perlu Bearer. Karyawan wajib shift aktif (403 SHIFT_REQUIRED). Admin dikecualikan. Pesanan di luar jangkauan user membalas 404.'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: path
+        -
+          in: path
           name: orderNumber
           required: true
-          schema: { type: string, example: MJK-50000-AB }
+          schema:
+            type: string
+            example: MJK-47300-FZ
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [preparation_status]
+              required:
+                - preparation_status
               properties:
-                preparation_status: { type: string, enum: [received, preparing, ready, completed], example: preparing }
+                preparation_status:
+                  type: string
+                  enum:
+                    - received
+                    - preparing
+                    - ready
+                    - completed
+                  example: preparing
+            examples:
+              preparing:
+                summary: 'Mulai disiapkan'
+                value:
+                  preparation_status: preparing
+              ready:
+                summary: Siap
+                value:
+                  preparation_status: ready
+              completed:
+                summary: Selesai
+                value:
+                  preparation_status: completed
       responses:
-        '200': { description: "Status diperbarui" }
-        '401':
-          description: Tanpa token
+        200:
+          description: 'Status diperbarui'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-  /api/payments/{orderNumber}:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Status diperbarui.'
+                data:
+                  order_number: MJK-20900-E4
+                  preparation_status: preparing
+        401:
+          description: 'Tanpa token'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: Unauthenticated.
+  '/api/payments/{orderNumber}':
     post:
       operationId: createPayment
-      tags: [Payment]
-      summary: Buat pembayaran (Snap token / charge langsung QRIS & VA / kasir)
+      tags:
+        - Payment
+      summary: 'Buat pembayaran (Snap token / charge langsung QRIS & VA / kasir)'
       parameters:
-        - in: path
+        -
+          in: path
           name: orderNumber
           required: true
-          schema: { type: string, example: MJK-50000-AB }
+          schema:
+            type: string
+            example: MJK-47300-FZ
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/PaymentCreateRequest' }
+            schema:
+              $ref: '#/components/schemas/PaymentCreateRequest'
             examples:
               qrisLangsung:
-                summary: QRIS langsung (QR tampil di modal)
-                value: { method: qris, channel: qris }
+                summary: 'QRIS langsung'
+                value:
+                  method: qris
+                  channel: qris
               vaBca:
-                summary: VA BCA langsung
-                value: { method: bank_transfer, channel: va, bank: bca }
+                summary: 'VA BCA'
+                value:
+                  method: bank_transfer
+                  channel: va
+                  bank: bca
               snap:
-                summary: Snap popup (semua metode)
-                value: { method: midtrans }
+                summary: 'Snap popup'
+                value:
+                  method: midtrans
               kasir:
-                summary: Bayar di kasir
-                value: { method: cashier }
+                summary: 'Bayar di kasir'
+                value:
+                  method: cashier
       responses:
-        '201': { description: "Tagihan dibuat (snap_token / qr_data / va_number)" }
-        '200': { description: "Tagihan yang sama sudah ada (idempoten)" }
-        '400':
-          description: Order sudah lunas / tidak valid
+        201:
+          description: 'Tagihan dibuat (snap_token / qr_data / va_number)'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '422':
-          description: Body tidak valid
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Tagihan dibuat.'
+                data:
+                  order_number: MJK-20900-E4
+                  method: qris
+                  status: pending
+                  amount: 41500
+                  qr_data: 000201010212...
+                  payment_code: MJK20900E4
+        200:
+          description: 'Tagihan yang sama sudah ada (idempoten)'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-  /api/payments/{orderNumber}/status:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Tagihan sudah ada.'
+                data:
+                  order_number: MJK-20900-E4
+                  method: qris
+                  status: pending
+                  amount: 41500
+                  qr_data: 000201010212...
+                  payment_code: MJK20900E4
+        400:
+          description: 'Order sudah lunas / tidak valid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: 'Pesanan sudah lunas.'
+        422:
+          description: 'Body tidak valid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: 'Metode pembayaran tidak valid.'
+  '/api/payments/{orderNumber}/status':
     get:
       operationId: paymentStatus
-      tags: [Payment]
-      summary: Cek status + sinkron Midtrans (tanpa throttle)
+      tags:
+        - Payment
+      summary: 'Cek status + sinkron Midtrans (tanpa throttle)'
       parameters:
-        - in: path
+        -
+          in: path
           name: orderNumber
           required: true
-          schema: { type: string, example: MJK-50000-AB }
+          schema:
+            type: string
+            example: MJK-47300-FZ
       responses:
-        '200': { description: "Status pembayaran" }
-  /api/payments/{orderNumber}/simulate:
+        200:
+          description: 'Status pembayaran'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  order_number: MJK-20900-E4
+                  method: qris
+                  status: pending
+                  amount: 41500
+                  qr_data: 000201010212...
+                  payment_code: MJK20900E4
+  '/api/payments/{orderNumber}/simulate':
     post:
       operationId: simulatePayment
-      tags: [Payment]
-      summary: Simulasi bayar/gagal/expired (mode demo)
+      tags:
+        - Payment
+      summary: 'Simulasi bayar/gagal/expired (mode demo)'
       parameters:
-        - in: path
+        -
+          in: path
           name: orderNumber
           required: true
-          schema: { type: string, example: MJK-50000-AB }
+          schema:
+            type: string
+            example: MJK-47300-FZ
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [action]
+              required:
+                - action
               properties:
-                action: { type: string, enum: [pay, fail, expire], example: pay }
+                action:
+                  type: string
+                  enum:
+                    - pay
+                    - fail
+                    - expire
+                  example: pay
+            examples:
+              pay:
+                summary: 'Simulasi bayar'
+                value:
+                  action: pay
+              fail:
+                summary: 'Simulasi gagal'
+                value:
+                  action: fail
+              expire:
+                summary: 'Simulasi expired'
+                value:
+                  action: expire
       responses:
-        '200': { description: "Simulasi diterapkan" }
-        '403':
-          description: Hanya mode demo
+        200:
+          description: 'Simulasi diterapkan'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Simulasi diterapkan.'
+                data:
+                  status: paid
+        403:
+          description: 'Hanya mode demo'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: 'Simulasi hanya tersedia di mode demo.'
   /api/payments/finish:
     get:
       operationId: paymentFinish
-      tags: [Payment]
-      summary: Landing pasca-Snap
+      tags:
+        - Payment
+      summary: 'Landing pasca-Snap'
       responses:
-        '200':
-          description: Halaman finish (HTML)
+        200:
+          description: 'Halaman finish (HTML)'
           content:
             text/html:
-              schema: { type: string }
+              schema:
+                type: string
+              example: '<html>Pembayaran selesai</html>'
   /api/midtrans/notification:
     post:
       operationId: midtransNotification
-      tags: [Midtrans]
-      summary: Webhook Midtrans (verifikasi SHA512, butuh URL publik)
-      description: Daftarkan URL publik https://be.mejakuu.my.id/api/midtrans/notification di dashboard Midtrans. localhost tidak terjangkau.
+      tags:
+        - Midtrans
+      summary: 'Webhook Midtrans (verifikasi SHA512, butuh URL publik)'
+      description: 'Daftarkan URL publik https://be.mejakuu.my.id/api/midtrans/notification di dashboard Midtrans. localhost tidak terjangkau.'
       requestBody:
         required: true
         content:
@@ -556,316 +1312,830 @@ paths:
             schema:
               type: object
               properties:
-                order_id: { type: string, example: MJK-50000-AB-12 }
-                status_code: { type: string, example: '200' }
-                gross_amount: { type: string, example: '50000' }
-                signature_key: { type: string, example: sha512-hex }
-                transaction_status: { type: string, enum: [capture, settlement, pending, expire, cancel, deny], example: settlement }
-                payment_type: { type: string, example: qris }
+                order_id:
+                  type: string
+                  example: MJK-47300-FZ-1
+                status_code:
+                  type: string
+                  example: '200'
+                gross_amount:
+                  type: string
+                  example: '50000'
+                signature_key:
+                  type: string
+                  example: sha512-hex
+                transaction_status:
+                  type: string
+                  enum:
+                    - capture
+                    - settlement
+                    - pending
+                    - expire
+                    - cancel
+                    - deny
+                  example: settlement
+                payment_type:
+                  type: string
+                  example: qris
+            examples:
+              settlement:
+                summary: 'Pembayaran settlement'
+                value:
+                  order_id: MJK-20900-E4-1
+                  status_code: '200'
+                  gross_amount: '41500'
+                  signature_key: sha512-hex
+                  transaction_status: settlement
+                  payment_type: qris
+              expire:
+                summary: 'Pembayaran expired'
+                value:
+                  order_id: MJK-20900-E4-1
+                  status_code: '407'
+                  gross_amount: '41500'
+                  signature_key: sha512-hex
+                  transaction_status: expire
+                  payment_type: qris
       responses:
-        '200': { description: "Notifikasi diproses" }
-        '400':
-          description: Signature tidak valid
+        200:
+          description: 'Notifikasi diproses'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Notifikasi diproses.'
+        400:
+          description: 'Signature tidak valid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: 'Signature tidak valid.'
   /api/promos:
     get:
       operationId: listPromos
-      tags: [Promo]
-      summary: Daftar promo aktif
+      tags:
+        - Promo
+      summary: 'Daftar promo aktif'
       responses:
-        '200': { description: "Daftar promo" }
+        200:
+          description: 'Daftar promo'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  -
+                    code: HEMAT5K
+                    type: fixed
+                    value: 5000
+                    min_order: 30000
+                    max_discount: null
+                    description: 'Potongan Rp 5.000'
   /api/promo/validate:
     post:
       operationId: validatePromo
-      tags: [Promo]
-      summary: Validasi kode promo terhadap subtotal
+      tags:
+        - Promo
+      summary: 'Validasi kode promo terhadap subtotal'
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [code, subtotal]
+              required:
+                - code
+                - subtotal
               properties:
-                code: { type: string, example: HEMAT5K }
-                subtotal: { type: integer, minimum: 0, example: 50000 }
-            example: { code: HEMAT5K, subtotal: 50000 }
+                code:
+                  type: string
+                  example: HEMAT5K
+                subtotal:
+                  type: integer
+                  minimum: 0
+                  example: 50000
+            examples:
+              valid:
+                summary: 'Promo valid'
+                value:
+                  code: HEMAT5K
+                  subtotal: 50000
+              kurang:
+                summary: 'Subtotal di bawah minimum'
+                value:
+                  code: HEMAT5K
+                  subtotal: 10000
+              salah:
+                summary: 'Kode tidak ada'
+                value:
+                  code: TIDAKADA
+                  subtotal: 50000
       responses:
-        '200': { description: "Hasil validasi" }
-        '422':
-          description: Kode tidak valid / nonaktif
+        200:
+          description: 'Hasil validasi'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+              schema:
+                type: object
+              example:
+                success: true
+                valid: true
+                data:
+                  code: HEMAT5K
+                  type: fixed
+                  value: 5000
+                  min_order: 30000
+                  max_discount: null
+                  description: 'Potongan Rp 5.000'
+                  discount: 5000
+        422:
+          description: 'Kode tidak valid / nonaktif'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                valid: false
+                message: 'Kode promo tidak valid.'
   /api/chat:
     post:
       operationId: chat
-      tags: [Chat]
-      summary: Chatbot AI (Groq)
+      tags:
+        - Chat
+      summary: 'Chatbot AI (Groq)'
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [message]
+              required:
+                - message
               properties:
-                message: { type: string, example: Rekomendasi menu pedas dong }
-                history: { type: array, items: { type: object }, maxItems: 20 }
-            example: { message: Rekomendasi menu pedas dong }
+                message:
+                  type: string
+                  example: 'Rekomendasi menu pedas dong'
+                history:
+                  type: array
+                  items:
+                    type: object
+                  maxItems: 20
+            examples:
+              rekomendasi:
+                summary: 'Minta rekomendasi'
+                value:
+                  message: 'Rekomendasi menu pedas dong'
+              jam:
+                summary: 'Tanya jam buka'
+                value:
+                  message: 'Jam buka sampai jam berapa?'
       responses:
-        '200': { description: "Balasan AI" }
-        '503':
-          description: Groq belum dikonfigurasi
+        200:
+          description: 'Balasan AI'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  reply: 'Coba Ayam Betutu level sedang.'
+        503:
+          description: 'Groq belum dikonfigurasi'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: 'Chatbot belum dikonfigurasi.'
   /api/chat/stream:
     post:
       operationId: chatStream
-      tags: [Chat]
-      summary: Chatbot AI streaming (SSE)
+      tags:
+        - Chat
+      summary: 'Chatbot AI streaming (SSE)'
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [message]
+              required:
+                - message
               properties:
-                message: { type: string, example: Halo }
+                message:
+                  type: string
+                  example: Halo
+            examples:
+              halo:
+                summary: Sapaan
+                value:
+                  message: Halo
       responses:
-        '200':
-          description: Stream teks (text/event-stream)
+        200:
+          description: 'Stream teks (text/event-stream)'
           content:
             text/event-stream:
-              schema: { type: string }
+              schema:
+                type: string
+              example: |+
+                data: {"reply":"Halo"}
+
   /api/admin/auth/login:
     post:
       operationId: adminLogin
-      tags: [Admin Auth]
-      summary: Login dashboard (admin atau karyawan) — mulai dari sini untuk testing 🔒
-      description: expires_in dalam detik = JWT_TTL (menit) × 60. Contoh produksi 43200 bila JWT_TTL=720.
+      tags:
+        - 'Admin Auth'
+      summary: 'Login dashboard (admin atau karyawan) — mulai dari sini untuk testing 🔒'
+      description: 'expires_in dalam detik = JWT_TTL (menit) × 60. Contoh produksi 43200 bila JWT_TTL=720.'
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/LoginRequest' }
-            example: { email: admin@mejaku.local, password: password-akun-anda }
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            examples:
+              admin:
+                summary: 'Login admin'
+                value:
+                  email: admin@mejaku.local
+                  password: admin123
+              karyawan:
+                summary: 'Login karyawan'
+                value:
+                  email: karyawan1@mejaku.local
+                  password: karyawan123
+              salah:
+                summary: 'Password salah'
+                value:
+                  email: admin@mejaku.local
+                  password: salah
       responses:
-        '200':
-          description: Token JWT
+        200:
+          description: 'Token JWT'
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  success: { type: boolean, example: true }
+                  success:
+                    type: boolean
+                    example: true
                   data:
                     type: object
                     properties:
-                      user: { $ref: '#/components/schemas/UserProfile' }
-                      token: { type: string, example: eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9... }
-                      token_type: { type: string, example: Bearer }
-                      expires_in: { type: integer, example: 43200, description: "Detik, JWT_TTL (menit) x 60" }
-        '401':
-          description: Kredensial salah
+                      user:
+                        $ref: '#/components/schemas/UserProfile'
+                      token:
+                        type: string
+                        example: eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...
+                      token_type:
+                        type: string
+                        example: Bearer
+                      expires_in:
+                        type: integer
+                        example: 43200
+                        description: 'Detik, JWT_TTL (menit) x 60'
+              example:
+                success: true
+                message: 'Login berhasil.'
+                data:
+                  user:
+                    id: 1
+                    name: Administrator
+                    email: admin@mejaku.local
+                    role: admin
+                    is_active: true
+                  token: jwt-token-contoh
+                  token_type: Bearer
+                  expires_in: 43200
+        401:
+          description: 'Kredensial salah'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: 'Email atau password salah.'
   /api/admin/auth/logout:
     post:
       operationId: adminLogout
-      tags: [Admin Auth]
-      summary: Logout (invalidasi token)
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Auth'
+      summary: 'Logout (invalidasi token)'
+      security:
+        -
+          bearerAuth: {}
       responses:
-        '200': { description: "Berhasil keluar" }
-        '401':
-          description: Tanpa token
+        200:
+          description: 'Berhasil keluar'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Logout berhasil.'
+        401:
+          description: 'Tanpa token'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: Unauthenticated.
   /api/admin/auth/me:
     get:
       operationId: adminMe
-      tags: [Admin Auth]
-      summary: Profil akun yang sedang login (admin atau karyawan)
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Auth'
+      summary: 'Profil akun yang sedang login (admin atau karyawan)'
+      security:
+        -
+          bearerAuth: {}
       responses:
-        '200': { description: "Profil" }
-        '401':
-          description: Tanpa token
+        200:
+          description: Profil
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  id: 1
+                  name: Administrator
+                  email: admin@mejaku.local
+                  role: admin
+                  is_active: true
+        401:
+          description: 'Tanpa token'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: Unauthenticated.
   /api/admin/stats:
     get:
       operationId: adminStats
-      tags: [Statistik]
-      summary: Statistik dashboard (?date=YYYY-MM-DD)
-      description: Karyawan wajib shift aktif (403 SHIFT_REQUIRED). Admin dikecualikan.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - Statistik
+      summary: 'Statistik dashboard (?date=YYYY-MM-DD)'
+      description: 'Karyawan wajib shift aktif (403 SHIFT_REQUIRED). Admin dikecualikan.'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: query
+        -
+          in: query
           name: date
-          schema: { type: string, example: '2026-10-26' }
+          schema:
+            type: string
+            example: '2026-10-26'
       responses:
-        '200': { description: "Metrik + top items" }
-        '401':
-          description: Tanpa token
+        200:
+          description: 'Metrik + top items'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  date: '2026-12-23'
+                  revenue_today: 0
+                  total_orders_today: 0
+                  sold_items_today: 0
+                  pending_payments: 0
+                  top_items: {}
+                demo_mode: true
+        401:
+          description: 'Tanpa token'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: Unauthenticated.
   /api/admin/store/status:
     get:
       operationId: getStoreStatus
-      tags: [Toko]
-      summary: Status buka/tutup toko
-      description: Karyawan wajib shift aktif (403 SHIFT_REQUIRED). Admin dikecualikan.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - Toko
+      summary: 'Status buka/tutup toko'
+      description: 'Karyawan wajib shift aktif (403 SHIFT_REQUIRED). Admin dikecualikan.'
+      security:
+        -
+          bearerAuth: {}
       responses:
-        '200': { description: "is_open" }
+        200:
+          description: is_open
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  is_open: true
+                  status: OPEN
     put:
       operationId: updateStoreStatus
-      tags: [Toko]
-      summary: Ubah status toko
-      description: Karyawan wajib shift aktif (403 SHIFT_REQUIRED). Admin dikecualikan.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - Toko
+      summary: 'Ubah status toko'
+      description: 'Karyawan wajib shift aktif (403 SHIFT_REQUIRED). Admin dikecualikan.'
+      security:
+        -
+          bearerAuth: {}
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [is_open]
+              required:
+                - is_open
               properties:
-                is_open: { type: boolean, example: true }
+                is_open:
+                  type: boolean
+                  example: true
+            examples:
+              buka:
+                summary: 'Buka toko'
+                value:
+                  is_open: true
+              tutup:
+                summary: 'Tutup toko'
+                value:
+                  is_open: false
       responses:
-        '200': { description: "Status tersimpan" }
+        200:
+          description: 'Status tersimpan'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Status toko disimpan.'
+                data:
+                  is_open: true
+                  status: OPEN
   /api/admin/payments:
     get:
       operationId: adminPayments
-      tags: [Admin Pembayaran]
-      summary: Rekap pembayaran (?status,method,date,search)
-      description: Karyawan wajib shift aktif dan hanya melihat pembayaran shift miliknya. Admin melihat semua.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Pembayaran'
+      summary: 'Rekap pembayaran (?status,method,date,search)'
+      description: 'Karyawan wajib shift aktif dan hanya melihat pembayaran shift miliknya. Admin melihat semua.'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: query
+        -
+          in: query
           name: status
-          schema: { type: string, enum: [pending, paid, failed, expired, cancelled], example: pending }
-        - in: query
+          schema:
+            type: string
+            enum:
+              - pending
+              - paid
+              - failed
+              - expired
+              - cancelled
+            example: pending
+        -
+          in: query
           name: method
-          schema: { type: string, enum: [qris, bank_transfer, cashier, e_wallet, midtrans], example: qris }
+          schema:
+            type: string
+            enum:
+              - qris
+              - bank_transfer
+              - cashier
+              - e_wallet
+              - midtrans
+            example: qris
       responses:
-        '200': { description: "Rekap + ringkasan lunas" }
+        200:
+          description: 'Rekap + ringkasan lunas'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  -
+                    order_number: MJK-20900-E4
+                    method: qris
+                    status: pending
+                    amount: 41500
+                    qr_data: 000201010212...
+                    payment_code: MJK20900E4
   /api/admin/orders:
     get:
       operationId: adminListOrders
-      tags: [Admin Order]
-      summary: Daftar pesanan (filter status, search, paginasi)
-      description: Karyawan wajib shift aktif dan hanya melihat pesanan shift miliknya. Admin melihat semua.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Order'
+      summary: 'Daftar pesanan (filter status, search, paginasi)'
+      description: 'Karyawan wajib shift aktif dan hanya melihat pesanan shift miliknya. Admin melihat semua.'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: query
+        -
+          in: query
           name: payment_status
-          schema: { type: string, example: pending }
-        - in: query
+          schema:
+            type: string
+            example: pending
+        -
+          in: query
           name: preparation_status
-          schema: { type: string, example: preparing }
-        - in: query
+          schema:
+            type: string
+            example: preparing
+        -
+          in: query
           name: search
-          schema: { type: string, example: MJK-50000 }
-        - in: query
+          schema:
+            type: string
+            example: MJK-50000
+        -
+          in: query
           name: table_code
-          schema: { type: string, example: A12 }
-        - in: query
+          schema:
+            type: string
+            example: A12
+        -
+          in: query
           name: delivery_type
-          schema: { type: string, enum: [dine_in, delivery, take_away], example: take_away }
+          schema:
+            type: string
+            enum:
+              - dine_in
+              - delivery
+              - take_away
+            example: take_away
       responses:
-        '200': { description: "Daftar order" }
-  /api/admin/orders/{orderNumber}:
-    get:
-      operationId: adminShowOrder
-      tags: [Admin Order]
-      summary: Detail pesanan (?fresh=1 paksa sinkron)
-      description: Karyawan wajib shift aktif. Pesanan di luar jangkauan user membalas 404.
-      security: [{ bearerAuth: [] }]
-      parameters:
-        - in: path
-          name: orderNumber
-          required: true
-          schema: { type: string, example: MJK-50000-AB }
-        - in: query
-          name: fresh
-          schema: { type: boolean, example: true }
-      responses:
-        '200': { description: "Detail order" }
-        '404':
-          description: Tidak ditemukan
+        200:
+          description: 'Daftar order'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-  /api/admin/orders/{orderNumber}/preparation:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  -
+                    order_number: MJK-20900-E4
+                    table:
+                      code: B05
+                      floor: 'Lantai 1'
+                    delivery_type: dine_in
+                    customer_name: null
+                    notes: null
+                    items:
+                      -
+                        menu_item:
+                          id: 1
+                          name: 'Nasi Campur Bali Agung'
+                          image: null
+                        quantity: 1
+                        unit_price: 35000
+                        subtotal: 35000
+                    subtotal: 35000
+                    discount: 0
+                    service_fee: 3000
+                    tax: 3500
+                    total: 41500
+                    preparation_status: received
+                    payment_status: pending
+                meta:
+                  current_page: 1
+                  per_page: 15
+                  total: 1
+  '/api/admin/orders/{orderNumber}':
+    get:
+      operationId: adminShowOrder
+      tags:
+        - 'Admin Order'
+      summary: 'Detail pesanan (?fresh=1 paksa sinkron)'
+      description: 'Karyawan wajib shift aktif. Pesanan di luar jangkauan user membalas 404.'
+      security:
+        -
+          bearerAuth: {}
+      parameters:
+        -
+          in: path
+          name: orderNumber
+          required: true
+          schema:
+            type: string
+            example: MJK-47300-FZ
+        -
+          in: query
+          name: fresh
+          schema:
+            type: boolean
+            example: true
+      responses:
+        200:
+          description: 'Detail order'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  order_number: MJK-20900-E4
+                  table:
+                    code: B05
+                    floor: 'Lantai 1'
+                  delivery_type: dine_in
+                  customer_name: null
+                  notes: null
+                  items:
+                    -
+                      menu_item:
+                        id: 1
+                        name: 'Nasi Campur Bali Agung'
+                        image: null
+                      quantity: 1
+                      unit_price: 35000
+                      subtotal: 35000
+                  subtotal: 35000
+                  discount: 0
+                  service_fee: 3000
+                  tax: 3500
+                  total: 41500
+                  preparation_status: received
+                  payment_status: pending
+        404:
+          description: 'Tidak ditemukan'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: 'Pesanan tidak ditemukan.'
+  '/api/admin/orders/{orderNumber}/preparation':
     patch:
       operationId: adminUpdatePreparation
-      tags: [Admin Order]
-      summary: Update status dapur
-      description: Karyawan wajib shift aktif. Pembayaran lunas otomatis memindahkan received ke preparing.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Order'
+      summary: 'Update status dapur'
+      description: 'Karyawan wajib shift aktif. Pembayaran lunas otomatis memindahkan received ke preparing.'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: path
+        -
+          in: path
           name: orderNumber
           required: true
-          schema: { type: string, example: MJK-50000-AB }
+          schema:
+            type: string
+            example: MJK-47300-FZ
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [preparation_status]
+              required:
+                - preparation_status
               properties:
-                preparation_status: { type: string, enum: [received, preparing, ready, completed], example: preparing }
+                preparation_status:
+                  type: string
+                  enum:
+                    - received
+                    - preparing
+                    - ready
+                    - completed
+                  example: preparing
+            examples:
+              preparing:
+                summary: 'Mulai disiapkan'
+                value:
+                  preparation_status: preparing
+              ready:
+                summary: Siap
+                value:
+                  preparation_status: ready
+              completed:
+                summary: Selesai
+                value:
+                  preparation_status: completed
       responses:
-        '200': { description: "Diperbarui" }
-  /api/admin/orders/{orderNumber}/payment:
+        200:
+          description: Diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Status dapur diperbarui.'
+                data:
+                  order_number: MJK-20900-E4
+                  preparation_status: preparing
+  '/api/admin/orders/{orderNumber}/payment':
     patch:
       operationId: adminUpdatePayment
-      tags: [Admin Order]
-      summary: Tandai lunas manual (kasir tunai)
-      description: Menandai paid memaksa method pembayaran menjadi cashier (masuk laci kas) dan memindahkan dapur ke preparing. Karyawan wajib shift aktif. Bila tidak ada shift terbuka, 422 dengan code NO_ACTIVE_SHIFT.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Order'
+      summary: 'Tandai lunas manual (kasir tunai)'
+      description: 'Menandai paid memaksa method pembayaran menjadi cashier (masuk laci kas) dan memindahkan dapur ke preparing. Karyawan wajib shift aktif. Bila tidak ada shift terbuka, 422 dengan code NO_ACTIVE_SHIFT.'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: path
+        -
+          in: path
           name: orderNumber
           required: true
-          schema: { type: string, example: MJK-50000-AB }
+          schema:
+            type: string
+            example: MJK-47300-FZ
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [payment_status]
+              required:
+                - payment_status
               properties:
-                payment_status: { type: string, enum: [pending, checking, paid, failed, expired, cancelled], example: paid }
+                payment_status:
+                  type: string
+                  enum:
+                    - pending
+                    - checking
+                    - paid
+                    - failed
+                    - expired
+                    - cancelled
+                  example: paid
+            examples:
+              paid:
+                summary: 'Tandai lunas'
+                value:
+                  payment_status: paid
+              pending:
+                summary: 'Kembalikan pending'
+                value:
+                  payment_status: pending
       responses:
-        '200': { description: "Diperbarui" }
-  /api/admin/orders/{orderNumber}/cancel:
+        200:
+          description: Diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Status pembayaran diperbarui.'
+                data:
+                  order_number: MJK-20900-E4
+                  payment_status: paid
+                  preparation_status: preparing
+  '/api/admin/orders/{orderNumber}/cancel':
     post:
       operationId: adminCancelOrder
-      tags: [Admin Order]
-      summary: Batalkan pesanan + kembalikan stok
-      description: Karyawan wajib shift aktif. Pesanan yang sudah lunas ditolak (422).
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Order'
+      summary: 'Batalkan pesanan + kembalikan stok'
+      description: 'Karyawan wajib shift aktif. Pesanan yang sudah lunas ditolak (422).'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: path
+        -
+          in: path
           name: orderNumber
           required: true
-          schema: { type: string, example: MJK-50000-AB }
+          schema:
+            type: string
+            example: MJK-47300-FZ
       requestBody:
         required: false
         content:
@@ -873,163 +2143,435 @@ paths:
             schema:
               type: object
               properties:
-                reason: { type: string, example: "Pelanggan batal", description: "Alasan pembatalan (disimpan di cancel_reason)" }
+                reason:
+                  type: string
+                  example: 'Pelanggan batal'
+                  description: 'Alasan pembatalan (disimpan di cancel_reason)'
+            examples:
+              denganAlasan:
+                summary: 'Batal dengan alasan'
+                value:
+                  reason: 'Pelanggan batal'
+              tanpaAlasan:
+                summary: 'Batal tanpa alasan'
+                value: null
       responses:
-        '200': { description: "Dibatalkan" }
-        '422':
-          description: Sudah lunas
+        200:
+          description: Dibatalkan
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Pesanan dibatalkan, stok dikembalikan.'
+                data:
+                  order_number: MJK-20900-E4
+                  payment_status: cancelled
+        422:
+          description: 'Sudah lunas'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: 'Pesanan yang sudah lunas tidak bisa dibatalkan.'
   /api/admin/tables:
     get:
       operationId: adminListTables
-      tags: [Admin Meja]
-      summary: Daftar meja
-      description: Karyawan wajib shift aktif (403 SHIFT_REQUIRED). Admin dikecualikan.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Meja'
+      summary: 'Daftar meja'
+      description: 'Karyawan wajib shift aktif (403 SHIFT_REQUIRED). Admin dikecualikan.'
+      security:
+        -
+          bearerAuth: {}
       responses:
-        '200': { description: "Daftar meja" }
-    post:
-      operationId: adminCreateTable
-      tags: [Admin Meja]
-      summary: Tambah meja (kode unik, otomatis uppercase)
-      description: Karyawan wajib shift aktif (403 SHIFT_REQUIRED). Admin dikecualikan.
-      security: [{ bearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [code, floor]
-              properties:
-                code: { type: string, example: A12 }
-                floor: { type: string, example: Lantai 1 }
-                is_active: { type: boolean, example: true }
-      responses:
-        '201': { description: "Meja dibuat" }
-  /api/admin/tables/{id}:
-    get:
-      operationId: adminShowTable
-      tags: [Admin Meja]
-      summary: Detail meja
-      security: [{ bearerAuth: [] }]
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer, example: 1 }
-      responses:
-        '200': { description: "Detail meja" }
-    put:
-      operationId: adminUpdateTable
-      tags: [Admin Meja]
-      summary: Ubah meja
-      security: [{ bearerAuth: [] }]
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer, example: 1 }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                code: { type: string, example: A12 }
-                floor: { type: string, example: Lantai 1 }
-                is_active: { type: boolean, example: true }
-      responses:
-        '200': { description: "Diperbarui" }
-    delete:
-      operationId: adminDeleteTable
-      tags: [Admin Meja]
-      summary: Hapus meja (ditolak bila ada order aktif)
-      security: [{ bearerAuth: [] }]
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer, example: 1 }
-      responses:
-        '200': { description: "Dihapus" }
-        '409':
-          description: Ada pesanan aktif
+        200:
+          description: 'Daftar meja'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-  /api/admin/tables/{id}/toggle:
-    patch:
-      operationId: adminToggleTable
-      tags: [Admin Meja]
-      summary: Aktif/nonaktif meja
-      security: [{ bearerAuth: [] }]
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  -
+                    id: 1
+                    code: A12
+                    floor: 'Lantai 2'
+                    is_active: true
+                    active_orders_count: 1
+    post:
+      operationId: adminCreateTable
+      tags:
+        - 'Admin Meja'
+      summary: 'Tambah meja (kode unik, otomatis uppercase)'
+      description: 'Karyawan wajib shift aktif (403 SHIFT_REQUIRED). Admin dikecualikan.'
+      security:
+        -
+          bearerAuth: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - code
+                - floor
+              properties:
+                code:
+                  type: string
+                  example: A12
+                floor:
+                  type: string
+                  example: 'Lantai 1'
+                is_active:
+                  type: boolean
+                  example: true
+            examples:
+              baru:
+                summary: 'Meja baru'
+                value:
+                  code: D01
+                  floor: 'Lantai 1'
+                  is_active: true
+      responses:
+        201:
+          description: 'Meja dibuat'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Meja dibuat.'
+                data:
+                  id: 4
+                  code: D01
+                  floor: 'Lantai 1'
+                  is_active: true
+  '/api/admin/tables/{id}':
+    get:
+      operationId: adminShowTable
+      tags:
+        - 'Admin Meja'
+      summary: 'Detail meja'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: path
+        -
+          in: path
           name: id
           required: true
-          schema: { type: integer, example: 1 }
+          schema:
+            type: integer
+            example: 1
       responses:
-        '200': { description: "Status diubah" }
+        200:
+          description: 'Detail meja'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  id: 1
+                  code: A12
+                  floor: 'Lantai 2'
+                  is_active: true
+    put:
+      operationId: adminUpdateTable
+      tags:
+        - 'Admin Meja'
+      summary: 'Ubah meja'
+      security:
+        -
+          bearerAuth: {}
+      parameters:
+        -
+          in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                  example: A12
+                floor:
+                  type: string
+                  example: 'Lantai 1'
+                is_active:
+                  type: boolean
+                  example: true
+            examples:
+              ubah:
+                summary: 'Ubah lantai'
+                value:
+                  code: A12
+                  floor: 'Lantai 2'
+                  is_active: true
+      responses:
+        200:
+          description: Diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Meja diperbarui.'
+                data:
+                  id: 1
+                  code: A12
+                  floor: 'Lantai 2'
+                  is_active: true
+    delete:
+      operationId: adminDeleteTable
+      tags:
+        - 'Admin Meja'
+      summary: 'Hapus meja (ditolak bila ada order aktif)'
+      security:
+        -
+          bearerAuth: {}
+      parameters:
+        -
+          in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            example: 1
+      responses:
+        200:
+          description: Dihapus
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Meja dihapus.'
+        409:
+          description: 'Ada pesanan aktif'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: 'Meja masih punya pesanan aktif.'
+  '/api/admin/tables/{id}/toggle':
+    patch:
+      operationId: adminToggleTable
+      tags:
+        - 'Admin Meja'
+      summary: 'Aktif/nonaktif meja'
+      security:
+        -
+          bearerAuth: {}
+      parameters:
+        -
+          in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            example: 1
+      responses:
+        200:
+          description: 'Status diubah'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Status meja diubah.'
+                data:
+                  id: 1
+                  code: A12
+                  floor: 'Lantai 2'
+                  is_active: false
   /api/admin/promos:
     get:
       operationId: adminListPromos
-      tags: [Admin Promo]
-      summary: Daftar promo
-      description: Khusus admin. Karyawan mendapat 403.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Promo'
+      summary: 'Daftar promo'
+      description: 'Khusus admin. Karyawan mendapat 403.'
+      security:
+        -
+          bearerAuth: {}
       responses:
-        '200': { description: "Daftar promo" }
+        200:
+          description: 'Daftar promo'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  -
+                    code: HEMAT5K
+                    type: fixed
+                    value: 5000
+                    min_order: 30000
+                    max_discount: null
+                    description: 'Potongan Rp 5.000'
+                    id: 1
+                    is_active: true
     post:
       operationId: adminCreatePromo
-      tags: [Admin Promo]
-      summary: Tambah promo (percentage 1-100 / fixed)
-      description: Khusus admin. Karyawan mendapat 403.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Promo'
+      summary: 'Tambah promo (percentage 1-100 / fixed)'
+      description: 'Khusus admin. Karyawan mendapat 403.'
+      security:
+        -
+          bearerAuth: {}
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [code, type, value]
+              required:
+                - code
+                - type
+                - value
               properties:
-                code: { type: string, example: HEMAT5K }
-                type: { type: string, enum: [percentage, fixed], example: fixed }
-                value: { type: integer, example: 5000 }
-                min_order: { type: integer, example: 20000 }
-                max_discount: { type: integer, nullable: true, example: 10000 }
-                valid_from: { type: string, format: date, example: '2026-01-01' }
-                valid_until: { type: string, format: date, example: '2026-12-31' }
-                is_active: { type: boolean, example: true }
+                code:
+                  type: string
+                  example: HEMAT5K
+                type:
+                  type: string
+                  enum:
+                    - percentage
+                    - fixed
+                  example: fixed
+                value:
+                  type: integer
+                  example: 5000
+                min_order:
+                  type: integer
+                  example: 20000
+                max_discount:
+                  type: integer
+                  nullable: true
+                  example: 10000
+                valid_from:
+                  type: string
+                  format: date
+                  example: '2026-01-01'
+                valid_until:
+                  type: string
+                  format: date
+                  example: '2026-12-31'
+                is_active:
+                  type: boolean
+                  example: true
+            examples:
+              fixed:
+                summary: 'Promo nominal'
+                value:
+                  code: TES5K
+                  type: fixed
+                  value: 5000
+                  min_order: 20000
+                  is_active: true
+              persen:
+                summary: 'Promo persen'
+                value:
+                  code: TES10
+                  type: percentage
+                  value: 10
+                  min_order: 30000
+                  max_discount: 15000
+                  is_active: true
       responses:
-        '201': { description: "Promo dibuat" }
-  /api/admin/promos/{id}:
+        201:
+          description: 'Promo dibuat'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Promo dibuat.'
+                data:
+                  code: HEMAT5K
+                  type: fixed
+                  value: 5000
+                  min_order: 30000
+                  max_discount: null
+                  description: 'Potongan Rp 5.000'
+                  id: 3
+                  is_active: true
+  '/api/admin/promos/{id}':
     get:
       operationId: adminShowPromo
-      tags: [Admin Promo]
-      summary: Detail promo
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Promo'
+      summary: 'Detail promo'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: path
+        -
+          in: path
           name: id
           required: true
-          schema: { type: integer, example: 1 }
+          schema:
+            type: integer
+            example: 1
       responses:
-        '200': { description: "Detail promo" }
+        200:
+          description: 'Detail promo'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  code: HEMAT5K
+                  type: fixed
+                  value: 5000
+                  min_order: 30000
+                  max_discount: null
+                  description: 'Potongan Rp 5.000'
+                  id: 1
+                  is_active: true
     put:
       operationId: adminUpdatePromo
-      tags: [Admin Promo]
-      summary: Ubah promo
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Promo'
+      summary: 'Ubah promo'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: path
+        -
+          in: path
           name: id
           required: true
-          schema: { type: integer, example: 1 }
+          schema:
+            type: integer
+            example: 1
       requestBody:
         required: true
         content:
@@ -1037,119 +2579,330 @@ paths:
             schema:
               type: object
               properties:
-                code: { type: string, example: HEMAT5K }
-                is_active: { type: boolean, example: true }
+                code:
+                  type: string
+                  example: HEMAT5K
+                is_active:
+                  type: boolean
+                  example: true
+            examples:
+              nonaktif:
+                summary: 'Nonaktifkan promo'
+                value:
+                  is_active: false
       responses:
-        '200': { description: "Diperbarui" }
+        200:
+          description: Diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Promo diperbarui.'
+                data:
+                  code: HEMAT5K
+                  type: fixed
+                  value: 5000
+                  min_order: 30000
+                  max_discount: null
+                  description: 'Potongan Rp 5.000'
+                  id: 1
+                  is_active: false
     delete:
       operationId: adminDeletePromo
-      tags: [Admin Promo]
-      summary: Hapus promo permanen
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Promo'
+      summary: 'Hapus promo permanen'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: path
+        -
+          in: path
           name: id
           required: true
-          schema: { type: integer, example: 1 }
+          schema:
+            type: integer
+            example: 1
       responses:
-        '200': { description: "Dihapus" }
+        200:
+          description: Dihapus
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Promo dihapus.'
   /api/admin/menu:
     get:
       operationId: adminListMenu
-      tags: [Admin Menu]
-      summary: Daftar menu (?search,is_available,merchant_id,per_page)
-      description: Karyawan wajib shift aktif. Membaca menu boleh untuk semua role (halaman stok & pesanan kasir).
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Menu'
+      summary: 'Daftar menu (?search,is_available,merchant_id,per_page)'
+      description: 'Karyawan wajib shift aktif. Membaca menu boleh untuk semua role (halaman stok & pesanan kasir).'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: query
+        -
+          in: query
           name: search
-          schema: { type: string, example: betutu }
-        - in: query
+          schema:
+            type: string
+            example: betutu
+        -
+          in: query
           name: is_available
-          schema: { type: boolean, example: true }
-        - in: query
+          schema:
+            type: boolean
+            example: true
+        -
+          in: query
           name: per_page
-          schema: { type: integer, example: 15 }
+          schema:
+            type: integer
+            example: 15
       responses:
-        '200': { description: "Daftar menu + meta" }
+        200:
+          description: 'Daftar menu + meta'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  -
+                    id: 1
+                    merchant:
+                      id: 1
+                      name: 'Warung Bali Dwi'
+                    category: makanan-utama
+                    name: 'Nasi Campur Bali Agung'
+                    slug: nasi-campur-bali-agung
+                    description: 'Nasi campur khas Bali'
+                    base_price: 35000
+                    stock: 40
+                    has_spice_option: true
+                    rating: 4.8
+                    rating_count: 256
+                    image: null
+                    is_available: true
+                meta:
+                  current_page: 1
+                  per_page: 15
+                  total: 28
     post:
       operationId: adminCreateMenu
-      tags: [Admin Menu]
-      summary: Tambah menu (merchant otomatis = satu-satunya)
-      description: Khusus admin. Karyawan mendapat 403.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Menu'
+      summary: 'Tambah menu (merchant otomatis = satu-satunya)'
+      description: 'Khusus admin. Karyawan mendapat 403.'
+      security:
+        -
+          bearerAuth: {}
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [name, base_price]
+              required:
+                - name
+                - base_price
               properties:
-                name: { type: string, example: Ayam Betutu }
-                category: { type: string, enum: [makanan-utama, sate-bakaran, hidangan-berkuah, kudapan-snack, minuman-dessert], example: makanan-utama }
+                name:
+                  type: string
+                  example: 'Ayam Betutu'
+                category:
+                  type: string
+                  enum:
+                    - makanan-utama
+                    - sate-bakaran
+                    - hidangan-berkuah
+                    - kudapan-snack
+                    - minuman-dessert
+                  example: makanan-utama
                 description:
                   type: string
-                  example:  Ayam kampung bumbu betutu
-                base_price: { type: integer, example: 25000 }
-                stock: { type: integer, example: 50 }
-                image: { type: string, format: uri, example: https://res.cloudinary.com/demo/image/upload/v1/menu.jpg }
-                has_spice_option: { type: boolean, example: true }
-                portions: { type: array, items: { type: object }, example: [{name: Reguler, surcharge: 0}] }
-                addons: { type: array, items: { type: object }, example: [{name: Es Teh, price: 5000}] }
-            example:
-              name: Ayam Betutu
-              base_price: 25000
-              stock: 50
+                  example: 'Ayam kampung bumbu betutu'
+                base_price:
+                  type: integer
+                  example: 25000
+                stock:
+                  type: integer
+                  example: 50
+                image:
+                  type: string
+                  format: uri
+                  example: 'https://res.cloudinary.com/demo/image/upload/v1/menu.jpg'
+                has_spice_option:
+                  type: boolean
+                  example: true
+                portions:
+                  type: array
+                  items:
+                    type: object
+                  example:
+                    -
+                      name: Reguler
+                      surcharge: 0
+                addons:
+                  type: array
+                  items:
+                    type: object
+                  example:
+                    -
+                      name: 'Es Teh'
+                      price: 5000
+            examples:
+              lengkap:
+                summary: 'Menu baru'
+                value:
+                  name: 'Sate Lilit Tes'
+                  category: sate-bakaran
+                  description: 'Sate lilit ikan'
+                  base_price: 25000
+                  stock: 20
+                  has_spice_option: true
+                  portions:
+                    -
+                      name: Reguler
+                      surcharge: 0
+                  addons:
+                    -
+                      name: 'Es Teh'
+                      price: 5000
       responses:
-        '201': { description: "Menu dibuat" }
+        201:
+          description: 'Menu dibuat'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Menu berhasil ditambahkan.'
+                data:
+                  id: 1
+                  merchant:
+                    id: 1
+                    name: 'Warung Bali Dwi'
+                  category: makanan-utama
+                  name: 'Nasi Campur Bali Agung'
+                  slug: nasi-campur-bali-agung
+                  description: 'Nasi campur khas Bali'
+                  base_price: 35000
+                  stock: 40
+                  has_spice_option: true
+                  rating: 4.8
+                  rating_count: 256
+                  image: null
   /api/admin/menu/upload-image:
     post:
       operationId: adminUploadMenuImage
-      tags: [Admin Menu]
-      summary: Upload foto menu ke Cloudinary (multipart)
-      description: Khusus admin. Di Scalar pilih Body → form-data → field image (file jpg/jpeg/png/webp, maks 5 MB). Response berisi url + public_id untuk dipakai di POST /api/admin/menu.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Menu'
+      summary: 'Upload foto menu ke Cloudinary (multipart)'
+      description: 'Khusus admin. Di Scalar pilih Body → form-data → field image (file jpg/jpeg/png/webp, maks 5 MB). Response berisi url + public_id untuk dipakai di POST /api/admin/menu.'
+      security:
+        -
+          bearerAuth: {}
       requestBody:
         required: true
         content:
           multipart/form-data:
             schema:
               type: object
-              required: [image]
+              required:
+                - image
               properties:
-                image: { type: string, format: binary }
+                image:
+                  type: string
+                  format: binary
+            example:
+              image: contoh
       responses:
-        '200': { description: '{ success, data: { url, public_id } }' }
-        '503':
-          description: Cloudinary belum dikonfigurasi
+        200:
+          description: '{ success, data: { url, public_id } }'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-  /api/admin/menu/{id}:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  url: 'https://res.cloudinary.com/demo/image/upload/v1/menu.jpg'
+                  public_id: mejaku/menus/menu
+        503:
+          description: 'Cloudinary belum dikonfigurasi'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: 'Cloudinary belum dikonfigurasi.'
+  '/api/admin/menu/{id}':
     get:
       operationId: adminShowMenu
-      tags: [Admin Menu]
-      summary: Detail menu admin
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Menu'
+      summary: 'Detail menu admin'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: path
+        -
+          in: path
           name: id
           required: true
-          schema: { type: integer, example: 1 }
+          schema:
+            type: integer
+            example: 1
       responses:
-        '200': { description: "Detail menu" }
+        200:
+          description: 'Detail menu'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  id: 1
+                  merchant:
+                    id: 1
+                    name: 'Warung Bali Dwi'
+                  category: makanan-utama
+                  name: 'Nasi Campur Bali Agung'
+                  slug: nasi-campur-bali-agung
+                  description: 'Nasi campur khas Bali'
+                  base_price: 35000
+                  stock: 40
+                  has_spice_option: true
+                  rating: 4.8
+                  rating_count: 256
+                  image: null
     put:
       operationId: adminUpdateMenu
-      tags: [Admin Menu]
-      summary: Ubah menu (portions/addons dikirim = replace penuh)
-      description: Khusus admin. Karyawan mendapat 403.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Menu'
+      summary: 'Ubah menu (portions/addons dikirim = replace penuh)'
+      description: 'Khusus admin. Karyawan mendapat 403.'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: path
+        -
+          in: path
           name: id
           required: true
-          schema: { type: integer, example: 1 }
+          schema:
+            type: integer
+            example: 1
       requestBody:
         required: true
         content:
@@ -1157,101 +2910,236 @@ paths:
             schema:
               type: object
               properties:
-                name: { type: string, example: Ayam Betutu }
-                base_price: { type: integer, example: 25000 }
-                stock: { type: integer, example: 50 }
+                name:
+                  type: string
+                  example: 'Ayam Betutu'
+                base_price:
+                  type: integer
+                  example: 25000
+                stock:
+                  type: integer
+                  example: 50
                 image:
                   type: string
                   nullable: true
-                  example: https://res.cloudinary.com/demo/image/upload/v1/menu.jpg
-                  description: Kirim null untuk hapus foto
+                  example: 'https://res.cloudinary.com/demo/image/upload/v1/menu.jpg'
+                  description: 'Kirim null untuk hapus foto'
+            examples:
+              stok:
+                summary: 'Ubah stok'
+                value:
+                  stock: 25
+                  base_price: 35000
       responses:
-        '200': { description: "Diperbarui" }
+        200:
+          description: Diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Menu diperbarui.'
+                data:
+                  id: 1
+                  merchant:
+                    id: 1
+                    name: 'Warung Bali Dwi'
+                  category: makanan-utama
+                  name: 'Nasi Campur Bali Agung'
+                  slug: nasi-campur-bali-agung
+                  description: 'Nasi campur khas Bali'
+                  base_price: 35000
+                  stock: 40
+                  has_spice_option: true
+                  rating: 4.8
+                  rating_count: 256
+                  image: null
     delete:
       operationId: adminDeleteMenu
-      tags: [Admin Menu]
-      summary: Soft delete (is_available=false); ?force=1 permanen
-      description: Khusus admin. Hapus permanen ditolak (409) bila menu sudah pernah dipesan.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Menu'
+      summary: 'Soft delete (is_available=false); ?force=1 permanen'
+      description: 'Khusus admin. Hapus permanen ditolak (409) bila menu sudah pernah dipesan.'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: path
+        -
+          in: path
           name: id
           required: true
-          schema: { type: integer, example: 1 }
-        - in: query
+          schema:
+            type: integer
+            example: 1
+        -
+          in: query
           name: force
-          schema: { type: boolean, example: true }
+          schema:
+            type: boolean
+            example: true
       responses:
-        '200': { description: "Dinonaktifkan" }
-  /api/admin/menu/{id}/toggle:
+        200:
+          description: Dinonaktifkan
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Menu dinonaktifkan.'
+                data:
+                  id: 1
+                  is_available: false
+  '/api/admin/menu/{id}/toggle':
     patch:
       operationId: adminToggleMenu
-      tags: [Admin Menu]
-      summary: Tampilkan/sembunyikan menu
-      description: Khusus admin. Karyawan mendapat 403.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Menu'
+      summary: 'Tampilkan/sembunyikan menu'
+      description: 'Khusus admin. Karyawan mendapat 403.'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: path
+        -
+          in: path
           name: id
           required: true
-          schema: { type: integer, example: 1 }
+          schema:
+            type: integer
+            example: 1
       responses:
-        '200': { description: "Status diubah" }
+        200:
+          description: 'Status diubah'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Status menu diubah.'
+                data:
+                  id: 1
+                  is_available: false
   /api/admin/merchants:
     get:
       operationId: adminListMerchants
-      tags: [Admin Merchant]
-      summary: Daftar merchant (konsep 1 merchant)
-      description: Karyawan wajib shift aktif. Membaca merchant boleh untuk semua role.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Merchant'
+      summary: 'Daftar merchant (konsep 1 merchant)'
+      description: 'Karyawan wajib shift aktif. Membaca merchant boleh untuk semua role.'
+      security:
+        -
+          bearerAuth: {}
       responses:
-        '200': { description: "Daftar merchant" }
+        200:
+          description: 'Daftar merchant'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  -
+                    id: 1
+                    name: 'Warung Bali Dwi'
+                    is_active: true
     post:
       operationId: adminCreateMerchant
-      tags: [Admin Merchant]
-      summary: Tambah merchant (ditolak 409 bila sudah ada 1)
-      description: Khusus admin. Karyawan mendapat 403.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Merchant'
+      summary: 'Tambah merchant (ditolak 409 bila sudah ada 1)'
+      description: 'Khusus admin. Karyawan mendapat 403.'
+      security:
+        -
+          bearerAuth: {}
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [name]
+              required:
+                - name
               properties:
-                name: { type: string, example: Warung Bali Dwi }
+                name:
+                  type: string
+                  example: 'Warung Bali Dwi'
+            examples:
+              baru:
+                summary: 'Merchant baru'
+                value:
+                  name: 'Warung Bali Dwi'
       responses:
-        '201': { description: "Dibuat" }
-        '409':
-          description: Sudah ada merchant
+        201:
+          description: Dibuat
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-  /api/admin/merchants/{id}:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Merchant dibuat.'
+                data:
+                  id: 1
+                  name: 'Warung Bali Dwi'
+        409:
+          description: 'Sudah ada merchant'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: 'Merchant sudah ada.'
+  '/api/admin/merchants/{id}':
     get:
       operationId: adminShowMerchant
-      tags: [Admin Merchant]
-      summary: Detail merchant
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Merchant'
+      summary: 'Detail merchant'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: path
+        -
+          in: path
           name: id
           required: true
-          schema: { type: integer, example: 1 }
+          schema:
+            type: integer
+            example: 1
       responses:
-        '200': { description: "Detail merchant" }
+        200:
+          description: 'Detail merchant'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  id: 1
+                  name: 'Warung Bali Dwi'
     put:
       operationId: adminUpdateMerchant
-      tags: [Admin Merchant]
-      summary: Ubah merchant
-      description: Khusus admin. Karyawan mendapat 403.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Admin Merchant'
+      summary: 'Ubah merchant'
+      description: 'Khusus admin. Karyawan mendapat 403.'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: path
+        -
+          in: path
           name: id
           required: true
-          schema: { type: integer, example: 1 }
+          schema:
+            type: integer
+            example: 1
       requestBody:
         required: true
         content:
@@ -1259,314 +3147,874 @@ paths:
             schema:
               type: object
               properties:
-                name: { type: string, example: Warung Bali Dwi }
+                name:
+                  type: string
+                  example: 'Warung Bali Dwi'
+            examples:
+              ubah:
+                summary: 'Ubah nama'
+                value:
+                  name: 'Warung Bali Dwi'
       responses:
-        '200': { description: "Diperbarui" }
-    delete:
-      operationId: adminDeleteMerchant
-      tags: [Admin Merchant]
-      summary: Hapus merchant (?force=1 bila masih punya menu)
-      description: Khusus admin. Karyawan mendapat 403.
-      security: [{ bearerAuth: [] }]
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer, example: 1 }
-        - in: query
-          name: force
-          schema: { type: boolean, example: true }
-      responses:
-        '200': { description: "Dihapus" }
-        '409':
-          description: Masih punya menu / satu-satunya
+        200:
+          description: Diperbarui
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Merchant diperbarui.'
+                data:
+                  id: 1
+                  name: 'Warung Bali Dwi'
+    delete:
+      operationId: adminDeleteMerchant
+      tags:
+        - 'Admin Merchant'
+      summary: 'Hapus merchant (?force=1 bila masih punya menu)'
+      description: 'Khusus admin. Karyawan mendapat 403.'
+      security:
+        -
+          bearerAuth: {}
+      parameters:
+        -
+          in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            example: 1
+        -
+          in: query
+          name: force
+          schema:
+            type: boolean
+            example: true
+      responses:
+        200:
+          description: Dihapus
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Merchant dihapus.'
+        409:
+          description: 'Masih punya menu / satu-satunya'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: 'Merchant masih punya menu.'
   /api/docs.yaml:
     get:
       operationId: getDocsYaml
-      tags: [Dokumentasi]
-      summary: Spesifikasi OpenAPI mentah (YAML)
+      tags:
+        - Dokumentasi
+      summary: 'Spesifikasi OpenAPI mentah (YAML)'
       responses:
-        '200':
-          description: File swagger.yaml
+        200:
+          description: 'File swagger.yaml'
           content:
             application/yaml:
-              schema: { type: string }
+              schema:
+                type: string
+              example: |
+                openapi: 3.0.3
   /api/docs.json:
     get:
       operationId: getDocsJson
-      tags: [Dokumentasi]
-      summary: Spesifikasi OpenAPI dalam JSON
+      tags:
+        - Dokumentasi
+      summary: 'Spesifikasi OpenAPI dalam JSON'
       responses:
-        '200': { description: "Objek OpenAPI" }
+        200:
+          description: 'Objek OpenAPI'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                openapi: 3.0.3
+                info:
+                  title: 'MejaKu API (Laravel)'
+                  version: 1.4.0
   /api/admin/shifts/current:
     get:
       operationId: currentShift
-      tags: [Shift]
-      summary: Shift yang sedang terbuka + penjualan live
-      description: Boleh dipanggil sebelum membuka shift (tidak kena SHIFT_REQUIRED). data bernilai null bila tidak ada shift terbuka.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - Shift
+      summary: 'Shift yang sedang terbuka + penjualan live'
+      description: 'Boleh dipanggil sebelum membuka shift (tidak kena SHIFT_REQUIRED). data bernilai null bila tidak ada shift terbuka.'
+      security:
+        -
+          bearerAuth: {}
       responses:
-        '200':
-          description: Shift aktif atau null
+        200:
+          description: 'Shift aktif atau null'
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  success: { type: boolean, example: true }
-                  data: { allOf: [{ $ref: '#/components/schemas/Shift' }], nullable: true }
-        '401': { description: "Tanpa token" }
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    allOf:
+                      -
+                        $ref: '#/components/schemas/Shift'
+                    nullable: true
+              example:
+                success: true
+                data:
+                  id: 3
+                  status: open
+                  user:
+                    id: 2
+                    name: 'Karyawan Shift 1'
+                  opened_at: '2026-12-22T15:18:21.296000Z'
+                  closed_at: null
+                  opening_cash: 50000
+                  closing_cash: null
+                  expected_cash: 50000
+                  cash_difference: null
+                  total_sales: 0
+                  transaction_count: 0
+                  cash_sales: 0
+                  cash_in: 0
+                  cash_out: 0
+        401:
+          description: 'Tanpa token'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: false
+                message: Unauthenticated.
   /api/admin/shifts/open:
     post:
       operationId: openShift
-      tags: [Shift]
-      summary: Buka shift kasir (penjualan mulai dari 0)
-      description: Boleh dipanggil sebelum ada shift. Gagal bila masih ada shift terbuka. Pesanan yang belum selesai dari shift sebelumnya diteruskan ke shift baru.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - Shift
+      summary: 'Buka shift kasir (penjualan mulai dari 0)'
+      description: 'Boleh dipanggil sebelum ada shift. Gagal bila masih ada shift terbuka. Pesanan yang belum selesai dari shift sebelumnya diteruskan ke shift baru.'
+      security:
+        -
+          bearerAuth: {}
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [opening_cash]
+              required:
+                - opening_cash
               properties:
-                opening_cash: { type: integer, minimum: 0, example: 200000, description: "Modal awal laci kas" }
-                note: { type: string, maxLength: 255, nullable: true }
+                opening_cash:
+                  type: integer
+                  minimum: 0
+                  example: 200000
+                  description: 'Modal awal laci kas'
+                note:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+            examples:
+              pagi:
+                summary: 'Modal 50.000'
+                value:
+                  opening_cash: 50000
+                  note: 'Shift pagi'
+              siang:
+                summary: 'Modal 200.000'
+                value:
+                  opening_cash: 200000
       responses:
-        '201': { description: "Shift dibuka" }
-        '422':
-          description: Masih ada shift terbuka
+        201:
+          description: 'Shift dibuka'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Shift dibuka. Selamat bekerja!'
+                data:
+                  id: 3
+                  status: open
+                  user:
+                    id: 2
+                    name: 'Karyawan Shift 1'
+                  opened_at: '2026-12-22T15:18:21.296000Z'
+                  closed_at: null
+                  opening_cash: 50000
+                  closing_cash: null
+                  expected_cash: 50000
+                  cash_difference: null
+                  total_sales: 0
+                  transaction_count: 0
+                  cash_sales: 0
+                  cash_in: 0
+                  cash_out: 0
+        422:
+          description: 'Masih ada shift terbuka'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: 'Masih ada shift yang terbuka.'
   /api/admin/shifts/close:
     post:
       operationId: closeShift
-      tags: [Shift]
-      summary: Tutup shift aktif
-      description: Karyawan hanya bisa menutup shift miliknya. Admin boleh menutup paksa. difference_reason wajib bila closing_cash tidak sama dengan kas yang diharapkan (modal + tunai + kas masuk − kas keluar).
-      security: [{ bearerAuth: [] }]
+      tags:
+        - Shift
+      summary: 'Tutup shift aktif'
+      description: 'Karyawan hanya bisa menutup shift miliknya. Admin boleh menutup paksa. difference_reason wajib bila closing_cash tidak sama dengan kas yang diharapkan (modal + tunai + kas masuk − kas keluar).'
+      security:
+        -
+          bearerAuth: {}
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [closing_cash]
+              required:
+                - closing_cash
               properties:
-                closing_cash: { type: integer, minimum: 0, example: 845000, description: "Uang fisik di laci" }
-                difference_reason: { type: string, maxLength: 500, nullable: true, description: "Wajib bila ada selisih" }
-                note: { type: string, maxLength: 255, nullable: true }
+                closing_cash:
+                  type: integer
+                  minimum: 0
+                  example: 845000
+                  description: 'Uang fisik di laci'
+                difference_reason:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                  description: 'Wajib bila ada selisih'
+                note:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+            examples:
+              pas:
+                summary: 'Kas pas'
+                value:
+                  closing_cash: 50000
+              selisih:
+                summary: 'Ada selisih'
+                value:
+                  closing_cash: 45000
+                  difference_reason: 'Kembalian kurang'
       responses:
-        '200': { description: "Shift ditutup" }
-        '404': { description: "Tidak ada shift aktif" }
-        '422':
-          description: Ada selisih tanpa alasan
+        200:
+          description: 'Shift ditutup'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Shift ditutup.'
+                data:
+                  id: 3
+                  status: closed
+                  user:
+                    id: 2
+                    name: 'Karyawan Shift 1'
+                  opened_at: '2026-12-22T15:18:21.296000Z'
+                  closed_at: null
+                  opening_cash: 50000
+                  closing_cash: 50000
+                  expected_cash: 50000
+                  cash_difference: 0
+                  total_sales: 0
+                  transaction_count: 0
+                  cash_sales: 0
+                  cash_in: 0
+                  cash_out: 0
+        404:
+          description: 'Tidak ada shift aktif'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: false
+                message: 'Tidak ada shift yang sedang aktif.'
+        422:
+          description: 'Ada selisih tanpa alasan'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: 'Ada selisih kas. Alasan selisih wajib diisi.'
   /api/admin/shifts/cash-movements:
     post:
       operationId: addCashMovement
-      tags: [Shift]
-      summary: Catat kas masuk atau kas keluar laci
-      description: Karyawan hanya bisa mencatat kas pada shift aktif miliknya. Admin boleh mencatat pada shift aktif siapa pun. Karyawan wajib shift aktif.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - Shift
+      summary: 'Catat kas masuk atau kas keluar laci'
+      description: 'Karyawan hanya bisa mencatat kas pada shift aktif miliknya. Admin boleh mencatat pada shift aktif siapa pun. Karyawan wajib shift aktif.'
+      security:
+        -
+          bearerAuth: {}
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [type, amount, reason]
+              required:
+                - type
+                - amount
+                - reason
               properties:
-                type: { type: string, enum: [in, out], example: out }
-                amount: { type: integer, minimum: 1, example: 20000 }
-                reason: { type: string, maxLength: 255, example: Beli galon }
+                type:
+                  type: string
+                  enum:
+                    - in
+                    - out
+                  example: out
+                amount:
+                  type: integer
+                  minimum: 1
+                  example: 20000
+                reason:
+                  type: string
+                  maxLength: 255
+                  example: 'Beli galon'
+            examples:
+              keluar:
+                summary: 'Kas keluar'
+                value:
+                  type: out
+                  amount: 20000
+                  reason: 'Beli galon'
+              masuk:
+                summary: 'Kas masuk'
+                value:
+                  type: in
+                  amount: 50000
+                  reason: 'Tambah modal'
       responses:
-        '201': { description: "Kas tercatat, data berisi shift terbaru" }
-        '403': { description: "Bukan pemilik shift aktif" }
+        201:
+          description: 'Kas tercatat, data berisi shift terbaru'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Kas keluar dicatat.'
+                data:
+                  id: 3
+                  status: open
+                  user:
+                    id: 2
+                    name: 'Karyawan Shift 1'
+                  opened_at: '2026-12-22T15:18:21.296000Z'
+                  closed_at: null
+                  opening_cash: 50000
+                  closing_cash: null
+                  expected_cash: 50000
+                  cash_difference: null
+                  total_sales: 0
+                  transaction_count: 0
+                  cash_sales: 0
+                  cash_in: 0
+                  cash_out: 0
+        403:
+          description: 'Bukan pemilik shift aktif'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: false
+                message: 'Kas hanya bisa dicatat pada shift aktif Anda.'
   /api/admin/shifts:
     get:
       operationId: listShifts
-      tags: [Shift]
-      summary: Riwayat shift (terbaru dulu)
-      description: Karyawan wajib shift aktif dan hanya melihat shift miliknya. Admin melihat semua dan boleh memfilter user_id.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - Shift
+      summary: 'Riwayat shift (terbaru dulu)'
+      description: 'Karyawan wajib shift aktif dan hanya melihat shift miliknya. Admin melihat semua dan boleh memfilter user_id.'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: query
+        -
+          in: query
           name: date
-          schema: { type: string, format: date, example: '2026-12-22' }
-        - in: query
+          schema:
+            type: string
+            format: date
+            example: '2026-12-22'
+        -
+          in: query
           name: month
-          schema: { type: string, example: '2026-12' }
-        - in: query
+          schema:
+            type: string
+            example: 2026-12
+        -
+          in: query
           name: user_id
-          schema: { type: integer, example: 2 }
-          description: Hanya dipakai admin
-        - in: query
+          schema:
+            type: integer
+            example: 2
+          description: 'Hanya dipakai admin'
+        -
+          in: query
           name: per_page
-          schema: { type: integer, default: 20, example: 20 }
+          schema:
+            type: integer
+            default: 20
+            example: 20
       responses:
-        '200': { description: "Daftar shift + meta paginasi" }
-        '403': { $ref: '#/components/schemas/ShiftRequired' }
-  /api/admin/shifts/{id}:
+        200:
+          description: 'Daftar shift + meta paginasi'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  -
+                    id: 3
+                    status: open
+                    user:
+                      id: 2
+                      name: 'Karyawan Shift 1'
+                    opened_at: '2026-12-22T15:18:21.296000Z'
+                    closed_at: null
+                    opening_cash: 50000
+                    closing_cash: null
+                    expected_cash: 50000
+                    cash_difference: null
+                    total_sales: 0
+                    transaction_count: 0
+                    cash_sales: 0
+                    cash_in: 0
+                    cash_out: 0
+                meta:
+                  current_page: 1
+                  per_page: 20
+                  total: 1
+                  last_page: 1
+        403:
+          $ref: '#/components/schemas/ShiftRequired'
+  '/api/admin/shifts/{id}':
     get:
       operationId: showShift
-      tags: [Shift]
-      summary: Detail shift (pesanan, transaksi, kas, pembatalan)
-      description: Karyawan wajib shift aktif. Shift milik karyawan lain membalas 404.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - Shift
+      summary: 'Detail shift (pesanan, transaksi, kas, pembatalan)'
+      description: 'Karyawan wajib shift aktif. Shift milik karyawan lain membalas 404.'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: path
+        -
+          in: path
           name: id
           required: true
-          schema: { type: integer, example: 3 }
+          schema:
+            type: integer
+            example: 3
       responses:
-        '200': { description: "Detail shift" }
-        '404': { description: "Tidak ditemukan atau bukan milik karyawan" }
+        200:
+          description: 'Detail shift'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  id: 3
+                  status: open
+                  user:
+                    id: 2
+                    name: 'Karyawan Shift 1'
+                  opened_at: '2026-12-22T15:18:21.296000Z'
+                  closed_at: null
+                  opening_cash: 50000
+                  closing_cash: null
+                  expected_cash: 50000
+                  cash_difference: null
+                  total_sales: 0
+                  transaction_count: 0
+                  cash_sales: 0
+                  cash_in: 0
+                  cash_out: 0
+                  orders: {}
+                  payments: {}
+                  cash_movements: {}
+        404:
+          description: 'Tidak ditemukan atau bukan milik karyawan'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: false
+                message: 'Shift tidak ditemukan.'
   /api/admin/employee-report:
     get:
       operationId: employeeReport
-      tags: [Laporan Karyawan]
-      summary: Laporan karyawan per bulan (rekap shift)
-      description: Karyawan wajib shift aktif dan selalu melihat laporannya sendiri. Admin boleh memilih user_id.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Laporan Karyawan'
+      summary: 'Laporan karyawan per bulan (rekap shift)'
+      description: 'Karyawan wajib shift aktif dan selalu melihat laporannya sendiri. Admin boleh memilih user_id.'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: query
+        -
+          in: query
           name: user_id
-          schema: { type: integer, example: 2 }
-          description: Hanya dipakai admin
-        - in: query
+          schema:
+            type: integer
+            example: 2
+          description: 'Hanya dipakai admin'
+        -
+          in: query
           name: month
-          schema: { type: string, example: '2026-12' }
+          schema:
+            type: string
+            example: 2026-12
       responses:
-        '200': { description: "Rekap shift karyawan pada bulan itu" }
-        '404': { description: "Karyawan tidak ditemukan" }
-        '403': { $ref: '#/components/schemas/ShiftRequired' }
+        200:
+          description: 'Rekap shift karyawan pada bulan itu'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  user:
+                    id: 2
+                    name: 'Karyawan Shift 1'
+                    email: karyawan1@mejaku.local
+                    role: karyawan
+                    is_active: true
+                  month: 2026-12
+                  summary:
+                    shift_count: 1
+                    total_sales: 0
+                    transaction_count: 0
+                  shifts:
+                    -
+                      id: 3
+                      status: open
+                      user:
+                        id: 2
+                        name: 'Karyawan Shift 1'
+                      opened_at: '2026-12-22T15:18:21.296000Z'
+                      closed_at: null
+                      opening_cash: 50000
+                      closing_cash: null
+                      expected_cash: 50000
+                      cash_difference: null
+                      total_sales: 0
+                      transaction_count: 0
+                      cash_sales: 0
+                      cash_in: 0
+                      cash_out: 0
+        404:
+          description: 'Karyawan tidak ditemukan'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: false
+                message: 'Karyawan tidak ditemukan.'
+        403:
+          $ref: '#/components/schemas/ShiftRequired'
   /api/admin/reports/daily:
     get:
       operationId: dailyReport
-      tags: [Laporan Keuangan]
-      summary: Laporan keuangan harian (POS)
-      description: Khusus admin. Mencakup omzet, diskon, bersih, metode bayar, rekonsiliasi laci kas, item terlaris, pembatalan, dan sebaran jam.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Laporan Keuangan'
+      summary: 'Laporan keuangan harian (POS)'
+      description: 'Khusus admin. Mencakup omzet, diskon, bersih, metode bayar, rekonsiliasi laci kas, item terlaris, pembatalan, dan sebaran jam.'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: query
+        -
+          in: query
           name: date
-          schema: { type: string, format: date, example: '2026-12-22' }
-          description: Default hari ini
+          schema:
+            type: string
+            format: date
+            example: '2026-12-22'
+          description: 'Default hari ini'
       responses:
-        '200': { description: "Laporan harian" }
-        '403': { $ref: '#/components/schemas/Forbidden' }
+        200:
+          description: 'Laporan harian'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  date: '2026-12-23'
+                  summary:
+                    gross_sales: 0
+                    discount: 0
+                    total_sales: 0
+                    transaction_count: 0
+        403:
+          $ref: '#/components/schemas/Forbidden'
   /api/admin/reports/daily/export:
     get:
       operationId: exportDailyReport
-      tags: [Laporan Keuangan]
-      summary: Unduh laporan harian (CSV, UTF-8 BOM)
-      description: Khusus admin.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Laporan Keuangan'
+      summary: 'Unduh laporan harian (CSV, UTF-8 BOM)'
+      description: 'Khusus admin.'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: query
+        -
+          in: query
           name: date
-          schema: { type: string, format: date, example: '2026-12-22' }
+          schema:
+            type: string
+            format: date
+            example: '2026-12-22'
       responses:
-        '200':
-          description: File CSV
+        200:
+          description: 'File CSV'
           content:
             text/csv:
-              schema: { type: string }
-        '403': { $ref: '#/components/schemas/Forbidden' }
+              schema:
+                type: string
+              example: |
+                LAPORAN KEUANGAN HARIAN - MEJAKU
+                Tanggal,2026-12-23
+        403:
+          $ref: '#/components/schemas/Forbidden'
   /api/admin/reports/monthly:
     get:
       operationId: monthlyReport
-      tags: [Laporan Keuangan]
-      summary: Laporan keuangan bulanan (akumulasi harian)
-      description: Khusus admin.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Laporan Keuangan'
+      summary: 'Laporan keuangan bulanan (akumulasi harian)'
+      description: 'Khusus admin.'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: query
+        -
+          in: query
           name: month
-          schema: { type: string, example: '2026-12' }
-          description: Default bulan ini
+          schema:
+            type: string
+            example: 2026-12
+          description: 'Default bulan ini'
       responses:
-        '200': { description: "Laporan bulanan" }
-        '403': { $ref: '#/components/schemas/Forbidden' }
+        200:
+          description: 'Laporan bulanan'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  month: 2026-12
+                  summary:
+                    gross_sales: 0
+                    total_sales: 0
+                    active_days: 0
+                  days: {}
+        403:
+          $ref: '#/components/schemas/Forbidden'
   /api/admin/reports/monthly/export:
     get:
       operationId: exportMonthlyReport
-      tags: [Laporan Keuangan]
-      summary: Unduh laporan bulanan (CSV, UTF-8 BOM)
-      description: Khusus admin.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Laporan Keuangan'
+      summary: 'Unduh laporan bulanan (CSV, UTF-8 BOM)'
+      description: 'Khusus admin.'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: query
+        -
+          in: query
           name: month
-          schema: { type: string, example: '2026-12' }
+          schema:
+            type: string
+            example: 2026-12
       responses:
-        '200':
-          description: File CSV
+        200:
+          description: 'File CSV'
           content:
             text/csv:
-              schema: { type: string }
-        '403': { $ref: '#/components/schemas/Forbidden' }
+              schema:
+                type: string
+              example: |
+                LAPORAN KEUANGAN BULANAN - MEJAKU
+                Bulan,2026-12
+        403:
+          $ref: '#/components/schemas/Forbidden'
   /api/admin/users:
     get:
       operationId: listUsers
-      tags: [Akun Karyawan]
-      summary: Daftar akun dashboard
-      description: Khusus admin.
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Akun Karyawan'
+      summary: 'Daftar akun dashboard'
+      description: 'Khusus admin.'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: query
+        -
+          in: query
           name: role
-          schema: { type: string, enum: [admin, karyawan], example: karyawan }
+          schema:
+            type: string
+            enum:
+              - admin
+              - karyawan
+            example: karyawan
       responses:
-        '200': { description: "Daftar user (profil tanpa password)" }
-        '403': { $ref: '#/components/schemas/Forbidden' }
-    post:
-      operationId: createUser
-      tags: [Akun Karyawan]
-      summary: Buat akun karyawan
-      description: Khusus admin. Bila role tidak dikirim, akun baru menjadi karyawan.
-      security: [{ bearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [name, email, password]
-              properties:
-                name: { type: string, maxLength: 100, example: Karyawan Shift 3 }
-                email: { type: string, format: email, example: karyawan3@mejaku.local }
-                password: { type: string, minLength: 6, example: rahasia123 }
-                role: { type: string, enum: [admin, karyawan], default: karyawan }
-                is_active: { type: boolean, example: true }
-      responses:
-        '201': { description: "Akun dibuat" }
-        '422':
-          description: Email sudah dipakai
+        200:
+          description: 'Daftar user (profil tanpa password)'
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '403': { $ref: '#/components/schemas/Forbidden' }
-  /api/admin/users/{id}:
+              schema:
+                type: object
+              example:
+                success: true
+                data:
+                  -
+                    id: 1
+                    name: Administrator
+                    email: admin@mejaku.local
+                    role: admin
+                    is_active: true
+                  -
+                    id: 2
+                    name: 'Karyawan Shift 1'
+                    email: karyawan1@mejaku.local
+                    role: karyawan
+                    is_active: true
+        403:
+          $ref: '#/components/schemas/Forbidden'
+    post:
+      operationId: createUser
+      tags:
+        - 'Akun Karyawan'
+      summary: 'Buat akun karyawan'
+      description: 'Khusus admin. Bila role tidak dikirim, akun baru menjadi karyawan.'
+      security:
+        -
+          bearerAuth: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - email
+                - password
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+                  example: 'Karyawan Shift 3'
+                email:
+                  type: string
+                  format: email
+                  example: karyawan3@mejaku.local
+                password:
+                  type: string
+                  minLength: 6
+                  example: rahasia123
+                role:
+                  type: string
+                  enum:
+                    - admin
+                    - karyawan
+                  default: karyawan
+                is_active:
+                  type: boolean
+                  example: true
+            examples:
+              karyawan:
+                summary: 'Akun karyawan baru'
+                value:
+                  name: 'Karyawan Shift 3'
+                  email: karyawan3@mejaku.local
+                  password: karyawan123
+                  is_active: true
+      responses:
+        201:
+          description: 'Akun dibuat'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Akun berhasil dibuat.'
+                data:
+                  id: 4
+                  name: 'Karyawan Shift 3'
+                  email: karyawan3@mejaku.local
+                  role: karyawan
+                  is_active: true
+        422:
+          description: 'Email sudah dipakai'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: 'Email sudah dipakai.'
+        403:
+          $ref: '#/components/schemas/Forbidden'
+  '/api/admin/users/{id}':
     put:
       operationId: updateUser
-      tags: [Akun Karyawan]
-      summary: Ubah akun (password opsional)
-      description: Khusus admin. Tidak bisa menurunkan role atau menonaktifkan akun sendiri (422).
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Akun Karyawan'
+      summary: 'Ubah akun (password opsional)'
+      description: 'Khusus admin. Tidak bisa menurunkan role atau menonaktifkan akun sendiri (422).'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: path
+        -
+          in: path
           name: id
           required: true
-          schema: { type: integer, example: 2 }
+          schema:
+            type: integer
+            example: 2
       requestBody:
         required: true
         content:
@@ -1574,30 +4022,124 @@ paths:
             schema:
               type: object
               properties:
-                name: { type: string, example: Karyawan Shift 1 }
-                email: { type: string, format: email }
-                password: { type: string, minLength: 6, nullable: true, description: "Kosong = password tidak diganti" }
-                role: { type: string, enum: [admin, karyawan] }
-                is_active: { type: boolean, example: true }
+                name:
+                  type: string
+                  example: 'Karyawan Shift 1'
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 6
+                  nullable: true
+                  description: 'Kosong = password tidak diganti'
+                role:
+                  type: string
+                  enum:
+                    - admin
+                    - karyawan
+                is_active:
+                  type: boolean
+                  example: true
+            examples:
+              nama:
+                summary: 'Ubah nama'
+                value:
+                  name: 'Karyawan Shift 1'
+                  is_active: true
+              password:
+                summary: 'Ganti password'
+                value:
+                  password: karyawan123
       responses:
-        '200': { description: "Diperbarui" }
-        '404': { description: "Akun tidak ditemukan" }
-        '422': { description: "Tidak boleh mengubah akun sendiri seperti itu" }
-        '403': { $ref: '#/components/schemas/Forbidden' }
+        200:
+          description: Diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Akun berhasil diperbarui.'
+                data:
+                  id: 2
+                  name: 'Karyawan Shift 1'
+                  email: karyawan1@mejaku.local
+                  role: karyawan
+                  is_active: true
+        404:
+          description: 'Akun tidak ditemukan'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: false
+                message: 'Akun tidak ditemukan.'
+        422:
+          description: 'Tidak boleh mengubah akun sendiri seperti itu'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: false
+                message: 'Tidak bisa menurunkan role atau menonaktifkan akun sendiri.'
+        403:
+          $ref: '#/components/schemas/Forbidden'
     delete:
       operationId: deleteUser
-      tags: [Akun Karyawan]
-      summary: Hapus akun
-      description: Khusus admin. Tidak bisa menghapus akun sendiri (422). Akun yang punya riwayat shift hanya bisa dinonaktifkan (409).
-      security: [{ bearerAuth: [] }]
+      tags:
+        - 'Akun Karyawan'
+      summary: 'Hapus akun'
+      description: 'Khusus admin. Tidak bisa menghapus akun sendiri (422). Akun yang punya riwayat shift hanya bisa dinonaktifkan (409).'
+      security:
+        -
+          bearerAuth: {}
       parameters:
-        - in: path
+        -
+          in: path
           name: id
           required: true
-          schema: { type: integer, example: 2 }
+          schema:
+            type: integer
+            example: 2
       responses:
-        '200': { description: "Dihapus" }
-        '404': { description: "Akun tidak ditemukan" }
-        '422': { description: "Tidak bisa menghapus akun sendiri" }
-        '409': { description: "Akun punya riwayat shift" }
-        '403': { $ref: '#/components/schemas/Forbidden' }
+        200:
+          description: Dihapus
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: 'Akun berhasil dihapus.'
+        404:
+          description: 'Akun tidak ditemukan'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: false
+                message: 'Akun tidak ditemukan.'
+        422:
+          description: 'Tidak bisa menghapus akun sendiri'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: false
+                message: 'Tidak bisa menghapus akun sendiri.'
+        409:
+          description: 'Akun punya riwayat shift'
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: false
+                message: 'Akun ini memiliki riwayat shift. Nonaktifkan saja agar laporan tetap utuh.'
+        403:
+          $ref: '#/components/schemas/Forbidden'
