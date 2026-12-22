@@ -21,7 +21,7 @@ class ApiDocsController extends Controller
 <title>MejaKu API Docs — Testing Interaktif</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@scalar/api-client@3.33.1/dist/style.css">
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #0f0f0f; color: #e2e8f0; }
+  html, body { margin: 0; width: 100%; max-width: 100%; height: 100%; overflow: hidden; background: #0f0f0f; color: #e2e8f0; }
   body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
   .toolbar {
     position: relative; z-index: 40;
@@ -58,8 +58,8 @@ class ApiDocsController extends Controller
     position: fixed !important;
     inset: 0 !important;
     display: flex !important; flex-direction: column !important;
-    width: 100vw !important; height: 100vh !important;
-    max-width: none !important; max-height: none !important;
+    width: 100% !important; height: 100% !important;
+    max-width: 100% !important; max-height: 100% !important;
     margin: 0 !important; border: 0 !important; border-radius: 0 !important;
   }
   dialog.scalar-client--open[open]::backdrop { background: transparent; }
@@ -71,6 +71,13 @@ class ApiDocsController extends Controller
   .app-exit-button { display: none !important; }
   button.scalar-sidebar-toggle--overlay {
     top: calc(var(--docs-toolbar-height, 52px) + 8px) !important;
+  }
+  @media (max-width: 1023px) {
+    dialog.scalar-client--open[open] .scalar-sidebar-items {
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box;
+    }
   }
 </style>
 </head>
@@ -294,7 +301,22 @@ async function applyToken() {
   return true;
 }
 
+function narrowScreen() {
+  return window.matchMedia('(max-width: 1023px)').matches;
+}
+async function closeSidebar() {
+  for (let i = 0; i < 10; i++) {
+    const hide = [...document.querySelectorAll('button')].find(el => labelOf(el) === 'Hide sidebar');
+    if (hide) { hide.click(); return; }
+    if ([...document.querySelectorAll('button')].some(el => labelOf(el) === 'Show sidebar')) return;
+    await sleep(150);
+  }
+}
 async function openSidebar() {
+  if (narrowScreen()) {
+    await closeSidebar();
+    return;
+  }
   for (let i = 0; i < 10; i++) {
     const show = [...document.querySelectorAll('button')].find(el => labelOf(el) === 'Show sidebar');
     if (show) { show.click(); return; }
@@ -325,6 +347,7 @@ async function runScenario(index) {
       if (!filled) throw new Error('Nomor order belum terpasang');
     }
     if (item[2].startsWith('/api/admin/') && !item[2].includes('/auth/login')) await applyToken();
+    if (narrowScreen()) await closeSidebar();
     setStatus(item[1] + ' siap. Klik Send.');
   } catch (error) {
     setStatus(error.message || 'Gagal membuka skenario');
@@ -340,6 +363,17 @@ document.getElementById('toggle-scenarios').addEventListener('click', () => {
 document.getElementById('scenario-panel').addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (button) runScenario(Number(button.dataset.i));
+});
+document.addEventListener('click', (event) => {
+  if (!narrowScreen()) return;
+  const button = event.target.closest('button');
+  if (!button || button.closest('.toolbar')) return;
+  const label = labelOf(button);
+  if (label === 'Hide sidebar' || label === 'Show sidebar' || label === 'Search') return;
+  if (/Open Group|Close Group/.test(label)) return;
+  const inSidebar = button.closest('.scalar-sidebar-items') || /HTTP Method:/.test(label);
+  if (!inSidebar) return;
+  setTimeout(() => { if (narrowScreen()) closeSidebar(); }, 80);
 });
 document.getElementById('make-order').addEventListener('click', async (event) => {
   const button = event.currentTarget;
@@ -385,7 +419,9 @@ try {
   placeToolbar();
   setInterval(placeToolbar, 300);
   await openSidebar();
-  setStatus('Pilih endpoint di kiri. Scroll hanya di halaman itu.');
+  setStatus(narrowScreen()
+    ? 'Buka sidebar untuk memilih endpoint. Scroll hanya di halaman itu.'
+    : 'Pilih endpoint di kiri. Scroll hanya di halaman itu.');
 } catch (error) {
   document.getElementById('boot-error').style.display = 'block';
   setStatus(error.message || 'Gagal memuat client');
