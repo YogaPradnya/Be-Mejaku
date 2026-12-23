@@ -272,6 +272,23 @@ class ShiftRoleReportTest extends TestCase
             ->assertJsonPath('data.expected_cash', 10000 + $order['total']);
     }
 
+    public function test_laporan_harian_menampilkan_shift_aktif_yang_dibuka_kemarin(): void
+    {
+        $this->openShift($this->karyawan1, 50000);
+        $shift = \App\Models\Shift::where('status', 'open')->first();
+        $shift->update(['opened_at' => now()->subDay()]);
+
+        $daily = $this->getJson('/api/admin/reports/daily', $this->as($this->admin))
+            ->assertOk()
+            ->json('data');
+
+        $this->assertCount(1, $daily['cash_drawer']['shifts']);
+        $this->assertSame($shift->id, $daily['cash_drawer']['shifts'][0]['id']);
+        $this->assertSame('open', $daily['cash_drawer']['shifts'][0]['status']);
+        $this->assertSame(50000, $daily['cash_drawer']['totals']['opening_cash']);
+        $this->assertSame(1, $daily['cash_drawer']['totals']['open_shift_count']);
+    }
+
     public function test_take_away_order_requires_customer_name(): void
     {
         $this->getJson('/api/tables/TAKEAWAY')->assertStatus(200)->assertJsonPath('data.is_take_away', true);

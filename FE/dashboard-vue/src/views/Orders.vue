@@ -61,7 +61,7 @@
               <td class="col-total font-bold">{{ rupiah(order.total) }}</td>
               <td class="col-status">
                 <div class="status-stack">
-                  <span class="badge" :class="prepClass(order.prepStatus)" title="Status dapur">
+                  <span v-if="order.prepStatus !== 'received'" class="badge" :class="prepClass(order.prepStatus)" title="Status dapur">
                     <span class="badge-dot"></span>
                     {{ PREP_LABEL[order.prepStatus] || order.prepStatus }}
                   </span>
@@ -275,7 +275,7 @@ const rows = computed(() => {
 });
 
 function prepClass(prep) {
-  return { completed: 'badge-success', ready: 'badge-info', preparing: 'badge-warning', received: 'badge-neutral' }[prep] || 'badge-neutral';
+  return { completed: 'badge-success', ready: 'badge-warning', preparing: 'badge-warning', received: 'badge-neutral' }[prep] || 'badge-neutral';
 }
 
 function payClass(pay) {

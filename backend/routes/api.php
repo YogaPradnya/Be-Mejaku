@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\AdminTableController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\PayrollController;
 use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\PromoController;
 use App\Http\Controllers\ChatbotController;
@@ -163,6 +164,15 @@ Route::prefix('admin')->middleware('auth:api')->group(function () {
         Route::post('/users', [AdminUserController::class, 'store']);
         Route::put('/users/{id}', [AdminUserController::class, 'update']);
         Route::delete('/users/{id}', [AdminUserController::class, 'destroy']);
+
+        Route::get('/payroll', [PayrollController::class, 'index']);
+        Route::get('/payroll/export', [PayrollController::class, 'exportPayroll']);
+        Route::get('/payroll/export/{id}', [PayrollController::class, 'exportPayrollSlip']);
+        Route::put('/payroll/profiles/{id}', [PayrollController::class, 'saveProfile']);
+        Route::post('/payroll/records', [PayrollController::class, 'saveRecord']);
+        Route::get('/operational-expenses/export', [PayrollController::class, 'exportExpenses']);
+        Route::post('/operational-expenses', [PayrollController::class, 'storeExpense']);
+        Route::delete('/operational-expenses/{id}', [PayrollController::class, 'destroyExpense']);
     });
 });
 

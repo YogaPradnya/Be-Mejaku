@@ -236,7 +236,9 @@ onMounted(() => {
   fetchChartData();
 });
 
-watch(() => session.apiOnline, fetchChartData);
+watch(() => session.apiOnline, () => {
+  fetchChartData();
+});
 </script>
 
 <style scoped>

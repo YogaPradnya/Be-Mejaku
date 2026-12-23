@@ -80,6 +80,9 @@ tags:
     name: 'Laporan Keuangan'
     description: 'Laporan harian dan bulanan beserta unduhan CSV (khusus admin)'
   -
+    name: 'Gaji Operasional'
+    description: 'Gaji pokok, asuransi, lembur, gaji bersih, risiko potongan, dan biaya operasional (khusus admin)'
+  -
     name: 'Admin Promo'
     description: 'Kelola kode promo (khusus admin)'
   -
@@ -118,6 +121,7 @@ x-tagGroups:
     name: 'Khusus Admin'
     tags:
       - 'Laporan Keuangan'
+      - 'Gaji Operasional'
       - 'Admin Promo'
       - 'Admin Merchant'
       - 'Akun Karyawan'
@@ -3875,6 +3879,253 @@ paths:
               example: |
                 LAPORAN KEUANGAN BULANAN - MEJAKU
                 Bulan,2026-12
+        403:
+          $ref: '#/components/schemas/Forbidden'
+  /api/admin/payroll:
+    get:
+      operationId: getPayroll
+      tags:
+        - 'Gaji Operasional'
+      summary: 'Rekap gaji operasional harian atau bulanan'
+      description: 'Khusus admin. Tanpa parameter memakai hari ini. Gaji bersih = gaji pokok + lembur + bonus - potongan.'
+      security:
+        -
+          bearerAuth: {}
+      parameters:
+        -
+          in: query
+          name: date
+          schema:
+            type: string
+            format: date
+            example: '2026-12-23'
+        -
+          in: query
+          name: month
+          schema:
+            type: string
+            example: '2026-12'
+      responses:
+        200:
+          description: 'Rekap gaji'
+        403:
+          $ref: '#/components/schemas/Forbidden'
+  /api/admin/payroll/export:
+    get:
+      operationId: exportPayroll
+      tags:
+        - 'Gaji Operasional'
+      summary: 'Export slip gaji semua karyawan'
+      description: 'Khusus admin. CSV berisi rekap dan slip gaji tiap karyawan.'
+      security:
+        -
+          bearerAuth: {}
+      parameters:
+        -
+          in: query
+          name: date
+          schema:
+            type: string
+            format: date
+            example: '2026-12-23'
+        -
+          in: query
+          name: month
+          schema:
+            type: string
+            example: '2026-12'
+      responses:
+        200:
+          description: 'CSV slip gaji'
+          content:
+            text/csv:
+              schema:
+                type: string
+        403:
+          $ref: '#/components/schemas/Forbidden'
+  /api/admin/payroll/export/{id}:
+    get:
+      operationId: exportPayrollSlip
+      tags:
+        - 'Gaji Operasional'
+      summary: 'Export slip gaji satu karyawan'
+      description: 'Khusus admin.'
+      security:
+        -
+          bearerAuth: {}
+      parameters:
+        -
+          in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            example: 2
+        -
+          in: query
+          name: date
+          schema:
+            type: string
+            format: date
+            example: '2026-12-23'
+        -
+          in: query
+          name: month
+          schema:
+            type: string
+            example: '2026-12'
+      responses:
+        200:
+          description: 'CSV slip gaji karyawan'
+          content:
+            text/csv:
+              schema:
+                type: string
+        403:
+          $ref: '#/components/schemas/Forbidden'
+        404:
+          description: 'Karyawan tidak ditemukan'
+  /api/admin/payroll/profiles/{id}:
+    put:
+      operationId: saveSalaryProfile
+      tags:
+        - 'Gaji Operasional'
+      summary: 'Simpan gaji pokok, asuransi, tarif lembur, dan risiko potongan'
+      description: 'Khusus admin. Nominal bulanan.'
+      security:
+        -
+          bearerAuth: {}
+      parameters:
+        -
+          in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            example: 2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              base_salary: 3100000
+              insurance_amount: 310000
+              overtime_rate: 20000
+              deduction_risk: 50000
+      responses:
+        200:
+          description: 'Profil gaji disimpan'
+        403:
+          $ref: '#/components/schemas/Forbidden'
+  /api/admin/payroll/records:
+    post:
+      operationId: savePayrollRecord
+      tags:
+        - 'Gaji Operasional'
+      summary: 'Catat lembur, bonus, dan potongan harian'
+      description: 'Khusus admin. Jika overtime_pay dikosongkan, biaya lembur = jam x tarif.'
+      security:
+        -
+          bearerAuth: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              user_id: 2
+              date: '2026-12-23'
+              overtime_hours: 2
+              bonus: 10000
+              deduction: 5000
+      responses:
+        200:
+          description: 'Catatan harian disimpan'
+        403:
+          $ref: '#/components/schemas/Forbidden'
+  /api/admin/operational-expenses/export:
+    get:
+      operationId: exportOperationalExpenses
+      tags:
+        - 'Gaji Operasional'
+      summary: 'Export biaya operasional'
+      description: 'Khusus admin. CSV rincian biaya, rekap kategori, dan kas keluar shift.'
+      security:
+        -
+          bearerAuth: {}
+      parameters:
+        -
+          in: query
+          name: date
+          schema:
+            type: string
+            format: date
+            example: '2026-12-23'
+        -
+          in: query
+          name: month
+          schema:
+            type: string
+            example: '2026-12'
+      responses:
+        200:
+          description: 'CSV biaya operasional'
+          content:
+            text/csv:
+              schema:
+                type: string
+        403:
+          $ref: '#/components/schemas/Forbidden'
+  /api/admin/operational-expenses:
+    post:
+      operationId: createOperationalExpense
+      tags:
+        - 'Gaji Operasional'
+      summary: 'Catat biaya operasional toko'
+      description: 'Khusus admin. Ikut mengurangi keuntungan bersih owner.'
+      security:
+        -
+          bearerAuth: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              date: '2026-12-23'
+              category: 'utilitas'
+              title: 'Gas dapur'
+              amount: 150000
+      responses:
+        201:
+          description: 'Biaya dicatat'
+        403:
+          $ref: '#/components/schemas/Forbidden'
+  /api/admin/operational-expenses/{id}:
+    delete:
+      operationId: deleteOperationalExpense
+      tags:
+        - 'Gaji Operasional'
+      summary: 'Hapus biaya operasional'
+      description: 'Khusus admin.'
+      security:
+        -
+          bearerAuth: {}
+      parameters:
+        -
+          in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            example: 1
+      responses:
+        200:
+          description: 'Biaya dihapus'
         403:
           $ref: '#/components/schemas/Forbidden'
   /api/admin/users:

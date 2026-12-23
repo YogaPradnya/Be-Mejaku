@@ -3,9 +3,9 @@ export function rupiah(amount) {
 }
 
 export const PREP_LABEL = {
-  received: 'Diterima',
+  received: 'Menunggu',
   preparing: 'Disiapkan',
-  ready: 'Siap',
+  ready: 'Disiapkan',
   completed: 'Selesai'
 };
 
@@ -18,9 +18,9 @@ export const PAY_LABEL = {
   cancelled: 'Dibatalkan'
 };
 
-// "Diterima → Disiapkan" tidak ada tombolnya: pesanan otomatis disiapkan begitu lunas.
+// Pesanan lunas langsung disiapkan. Tahap "siap disajikan" tidak dipakai lagi.
 export const PREP_NEXT = {
-  preparing: { to: 'ready', label: 'Siap Disajikan' },
+  preparing: { to: 'completed', label: 'Selesaikan' },
   ready: { to: 'completed', label: 'Selesaikan' }
 };
 
@@ -75,7 +75,7 @@ export function adaptApiOrder(o) {
 export function buildOrderDetail(data, source) {
   if (source === 'api') {
     const t = data.table || {};
-    const stageMap = { received: 0, preparing: 1, ready: 2, completed: 3 };
+    const stageMap = { received: 0, preparing: 0, ready: 0, completed: 1 };
     return {
       id: data.order_number,
       tableLabel: placeLabel({ ...data, table: t }),
@@ -95,7 +95,7 @@ export function buildOrderDetail(data, source) {
       cost: { subtotal: data.subtotal, serviceFee: data.service_fee, discount: data.discount || 0, tax: data.tax, total: data.total }
     };
   }
-  const stageMap = { MENUNGGU: 0, DIPROSES: 1, LUNAS: 2, SELESAI: 3 };
+  const stageMap = { MENUNGGU: 0, DIPROSES: 0, LUNAS: 0, SELESAI: 1 };
   const prepMap = { MENUNGGU: 'received', DIPROSES: 'preparing', LUNAS: 'ready', SELESAI: 'completed' };
   return {
     id: data.id,

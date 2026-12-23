@@ -25,14 +25,21 @@ class ReportService
         'delivery' => 'Delivery',
     ];
 
-    public function __construct(protected ShiftService $shiftService) {}
+    public function __construct(
+        protected ShiftService $shiftService,
+        protected PayrollService $payrollService,
+    ) {}
 
     public function daily(Carbon $date): array
     {
         $start = $date->copy()->startOfDay();
         $end = $date->copy()->endOfDay();
 
-        return ['date' => $start->toDateString()] + $this->build($start, $end);
+        $report = ['date' => $start->toDateString()] + $this->build($start, $end);
+        $report['owner_profit'] = $this->payrollService->ownerProfit($start, $end, (int) $report['summary']['total_sales']);
+        $report['payroll'] = $this->payrollService->daily($date);
+
+        return $report;
     }
 
     public function monthly(Carbon $month): array
@@ -71,7 +78,11 @@ class ReportService
         $report['summary']['active_days'] = $activeDays;
         $report['summary']['average_per_day'] = $activeDays ? intdiv($report['summary']['total_sales'], $activeDays) : 0;
 
-        return ['month' => $start->format('Y-m'), 'days' => $days] + $report;
+        $result = ['month' => $start->format('Y-m'), 'days' => $days] + $report;
+        $result['owner_profit'] = $this->payrollService->ownerProfit($start, $end, (int) $result['summary']['total_sales']);
+        $result['payroll'] = $this->payrollService->monthly($month);
+
+        return $result;
     }
 
     private function build(Carbon $start, Carbon $end): array
@@ -158,9 +169,15 @@ class ReportService
     {
         $shiftIds = $payments->pluck('shift_id')->filter()->unique()->values()->all();
 
+        // Shift yang masih aktif ikut tampil meski dibuka sebelum periode ini,
+        // supaya rekonsiliasi harian tidak kosong saat kasir masih bertugas.
         $shifts = Shift::where(fn ($q) => $q
             ->whereIn('id', $shiftIds)
-            ->orWhereBetween('opened_at', [$start, $end]))
+            ->orWhereBetween('opened_at', [$start, $end])
+            ->orWhereBetween('closed_at', [$start, $end])
+            ->orWhere(fn ($open) => $open
+                ->where('status', Shift::STATUS_OPEN)
+                ->where('opened_at', '<=', $end)))
             ->orderBy('opened_at')
             ->get();
 

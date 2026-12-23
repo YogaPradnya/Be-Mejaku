@@ -14,7 +14,7 @@
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
           <span class="badge badge-neutral">{{ order.tableLabel }}</span>
           <span>
-            <span class="badge" :class="prepClass" style="margin-right: 4px;">
+            <span v-if="order.prepKey !== 'received'" class="badge" :class="prepClass" style="margin-right: 4px;">
               <span class="badge-dot"></span>{{ order.prepLabel }}
             </span>
             <span class="badge" :class="payClass">
@@ -96,10 +96,10 @@ import { rupiah } from '../utils/format.js';
 const props = defineProps({ order: { type: Object, default: null } });
 const emit = defineEmits(['close']);
 
-const stages = ['Pesanan Diterima & Terbayar', 'Sedang Disiapkan di Dapur', 'Siap Disajikan / Dikirim', 'Pesanan Selesai'];
+const stages = ['Sedang Disiapkan di Dapur', 'Pesanan Selesai'];
 const stageIndex = computed(() => props.order?.stage ?? 0);
 const prepClass = computed(() => {
-  const m = { completed: 'badge-success', ready: 'badge-info', preparing: 'badge-warning' };
+  const m = { completed: 'badge-success', ready: 'badge-warning', preparing: 'badge-warning' };
   return m[props.order?.prepKey] || 'badge-neutral';
 });
 const payClass = computed(() => (props.order?.payKey === 'paid' ? 'badge-success' : 'badge-warning'));

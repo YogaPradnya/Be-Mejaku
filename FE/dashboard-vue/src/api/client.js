@@ -211,6 +211,16 @@ export const api = {
   dailyReport: (date) => request('/admin/reports/daily' + query({ date })),
   monthlyReport: (month) => request('/admin/reports/monthly' + query({ month })),
   exportDailyReport: (date) => download('/admin/reports/daily/export' + query({ date }), `laporan-harian-${date}.csv`),
-  exportMonthlyReport: (month) => download('/admin/reports/monthly/export' + query({ month }), `laporan-bulanan-${month}.csv`)
+  exportMonthlyReport: (month) => download('/admin/reports/monthly/export' + query({ month }), `laporan-bulanan-${month}.csv`),
+
+  // ---- Gaji operasional (khusus admin) ----
+  payroll: (params = {}) => request('/admin/payroll' + query(params)),
+  exportPayroll: (params = {}, filename) => download('/admin/payroll/export' + query(params), filename),
+  exportPayrollSlip: (id, params = {}, filename) => download(`/admin/payroll/export/${id}` + query(params), filename),
+  saveSalaryProfile: (id, payload) => request(`/admin/payroll/profiles/${id}`, { method: 'PUT', body: payload }),
+  savePayrollRecord: (payload) => request('/admin/payroll/records', { method: 'POST', body: payload }),
+  exportOperationalExpenses: (params = {}, filename) => download('/admin/operational-expenses/export' + query(params), filename),
+  createOperationalExpense: (payload) => request('/admin/operational-expenses', { method: 'POST', body: payload }),
+  deleteOperationalExpense: (id) => request(`/admin/operational-expenses/${id}`, { method: 'DELETE' })
 };
 

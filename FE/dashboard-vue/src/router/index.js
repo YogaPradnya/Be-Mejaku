@@ -7,6 +7,7 @@ import Tables from '../views/Tables.vue';
 import Promos from '../views/Promos.vue';
 import Payments from '../views/Payments.vue';
 import Reports from '../views/Reports.vue';
+import Payroll from '../views/Payroll.vue';
 import EmployeeReport from '../views/EmployeeReport.vue';
 import Users from '../views/Users.vue';
 import ShiftGate from '../views/ShiftGate.vue';
@@ -32,6 +33,7 @@ const routes = [
   { path: '/promos', name: 'promos', component: Promos, meta: { title: 'Kelola Promo', adminOnly: true } },
   { path: '/payments', name: 'payments', component: Payments, meta: { title: 'Kasir & Pembayaran' } },
   { path: '/reports', name: 'reports', component: Reports, meta: { title: 'Laporan Keuangan', adminOnly: true } },
+  { path: '/payroll', name: 'payroll', component: Payroll, meta: { title: 'Gaji Operasional', adminOnly: true } },
   { path: '/employee-report', name: 'employee-report', component: EmployeeReport, meta: { title: 'Laporan Karyawan' } },
   { path: '/users', name: 'users', component: Users, meta: { title: 'Kelola Karyawan', adminOnly: true } }
 ];

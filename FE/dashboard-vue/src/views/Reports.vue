@@ -55,6 +55,33 @@
         </div>
       </div>
 
+      <div class="card" style="margin-top: var(--spacing-lg);">
+        <h2 class="card-title">Keuntungan Bersih Owner</h2>
+        <p class="caption">Total diterima dikurangi gaji bersih karyawan, asuransi, dan biaya operasional.</p>
+        <table class="table compact">
+          <tbody>
+            <tr><td>Total diterima</td><td class="num">{{ rupiah(owner.total_sales) }}</td></tr>
+            <tr><td>− Gaji bersih karyawan</td><td class="num minus">{{ rupiah(owner.net_salary) }}</td></tr>
+            <tr><td>− Asuransi / BPJS</td><td class="num minus">{{ rupiah(owner.insurance) }}</td></tr>
+            <tr><td>− Biaya operasional</td><td class="num minus">{{ rupiah(owner.operational_cost) }}</td></tr>
+            <tr class="total-row"><td>Keuntungan bersih</td><td class="num">{{ rupiah(owner.net_profit) }}</td></tr>
+            <tr><td>Risiko potongan gaji</td><td class="num">{{ rupiah(owner.deduction_risk) }}</td></tr>
+          </tbody>
+        </table>
+        <table v-if="report.payroll?.expenses?.length" class="table compact" style="margin-top: var(--spacing-md);">
+          <thead>
+            <tr><th>Biaya operasional</th><th>Kategori</th><th class="num">Jumlah</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in report.payroll.expenses" :key="item.id">
+              <td>{{ item.title }}<div class="caption">{{ item.date }} · {{ item.note || 'tanpa catatan' }}</div></td>
+              <td>{{ item.category_label || 'Lainnya' }}</td>
+              <td class="num">{{ rupiah(item.amount) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
       <!-- Ringkasan penjualan & rekonsiliasi kas -->
       <div class="two-col">
         <div class="card">
@@ -336,6 +363,7 @@ const exporting = ref(false);
 
 const s = computed(() => report.value?.summary || {});
 const drawer = computed(() => report.value?.cash_drawer || { totals: {}, shifts: [], outside_shift: {}, cash_movements: [], by_employee: [] });
+const owner = computed(() => report.value?.owner_profit || {});
 
 async function load() {
   if (!session.loggedIn) return;
